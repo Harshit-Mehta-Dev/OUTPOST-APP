@@ -218,14 +218,17 @@ export default function OutpostFooter() {
             {/* Ambient Aurora / Tactical Campfire Flare behind the text */}
             <div className="footer-wordmark-glow" />
             
-            {/* Main Wordmark Heading */}
-            <h1 className="footer-wordmark-text">
-              Outpost
-            </h1>
+            {/* The Stage holding wordmark + reflection */}
+            <div className="footer-wordmark-stage">
+              {/* Main Wordmark Heading */}
+              <h1 className="footer-wordmark-text">
+                Outpost
+              </h1>
 
-            {/* Mirror / Water Reflection Effect */}
-            <div className="footer-wordmark-reflection" aria-hidden="true">
-              Outpost
+              {/* Mirror / Water Reflection Effect */}
+              <div className="footer-wordmark-reflection" aria-hidden="true">
+                Outpost
+              </div>
             </div>
           </div>
 

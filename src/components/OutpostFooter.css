@@ -350,164 +350,152 @@
   width: 100vw;
   margin-left: calc(-50vw + 50%);
   margin-right: calc(-50vw + 50%);
-  margin-top: 5rem;
-  padding-top: 4rem;
-  padding-bottom: 2rem;
+  margin-top: 4rem;
+  padding-top: 3.5rem;
+  padding-bottom: 2.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  background: radial-gradient(
-    ellipse 85% 60% at 50% 10%,
-    rgba(255, 255, 255, 0.015) 0%,
-    transparent 100%
-  );
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .footer-wordmark-container {
   position: relative;
   width: 100%;
-  max-width: 1350px;
+  max-width: 1400px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 1rem 1rem 5.5rem 1rem;
+  padding: 1rem 1rem 0rem 1rem;
   user-select: none;
 }
 
-/* Atmospheric Tactical Warm Flare behind the wordmark */
+/* Atmospheric Tactical Flare behind the wordmark */
 .footer-wordmark-glow {
   position: absolute;
   top: 35%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 70%;
-  max-width: 750px;
-  height: 220px;
+  width: 75%;
+  max-width: 800px;
+  height: 200px;
   background: radial-gradient(
     ellipse at center,
-    rgba(234, 88, 12, 0.12) 0%,
-    rgba(249, 115, 22, 0.05) 45%,
+    rgba(234, 88, 12, 0.09) 0%,
+    rgba(249, 115, 22, 0.03) 45%,
     transparent 75%
   );
-  filter: blur(60px);
+  filter: blur(65px);
   pointer-events: none;
   z-index: 0;
-  animation: wordmarkPulse 6s ease-in-out infinite alternate;
+  animation: wordmarkPulse 7s ease-in-out infinite alternate;
 }
 
 @keyframes wordmarkPulse {
   0% {
-    opacity: 0.5;
+    opacity: 0.4;
     transform: translate(-50%, -50%) scale(0.95);
   }
   100% {
-    opacity: 0.9;
+    opacity: 0.8;
     transform: translate(-50%, -50%) scale(1.05);
   }
 }
 
-/* Main Outpost Wordmark - True Book Antiqua / Didone Serif */
+/* The relative stage holding the primary text and mirror reflection */
+.footer-wordmark-stage {
+  position: relative;
+  display: inline-block;
+  margin: 0 auto;
+  line-height: 0.95;
+  padding-bottom: 3.5rem; /* Room for the fading reflection feet */
+}
+
+/* Main Outpost Wordmark - Authentic High-Contrast Editorial Serif */
 .footer-wordmark-text {
   position: relative;
   z-index: 2;
   margin: 0;
   padding: 0;
-  font-family: 'Newsreader', 'Lora', 'Georgia', 'Times New Roman', serif;
-  font-size: clamp(5.5rem, 16vw, 13.5rem);
-  font-weight: 500;
-  line-height: 0.85;
+  font-family: 'Instrument Serif', 'Newsreader', 'Baskerville', 'Georgia', serif;
+  font-size: clamp(5.5rem, 16.5vw, 14.5rem);
+  font-weight: 400;
+  line-height: 0.95;
   letter-spacing: -0.015em;
-  text-transform: none; /* Title case: "Outpost" exactly like "Hiredge" */
+  text-transform: none; /* Titlecase "Outpost" */
   text-align: center;
-  display: inline-block;
+  display: block;
   cursor: default;
-  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Exact Hiredge dual-tone gradient: solid dark top fading down smoothly to soft silver-gray */
+  /* Exact Hiredge style: Deep rich charcoal at top, gently transitioning to soft luminous silver */
   background: linear-gradient(
     180deg,
-    #181920 0%,
-    #21232d 20%,
-    #323543 45%,
-    #53576b 65%,
-    #8d92a6 85%,
-    #c9cdd8 100%
+    #252834 0%,
+    #3b3f52 28%,
+    #5f6580 52%,
+    #969cb8 76%,
+    #d1d5e6 95%,
+    #eef1fb 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  transition: transform 0.5s ease;
 }
 
-/* In Dark Theme: Elegant luminous slate with pure dark core fading down into bright frosted ivory */
-[data-theme="dark"] .footer-wordmark-text,
-.outpost-footer .footer-wordmark-text {
-  background: linear-gradient(
-    180deg,
-    #2a2c38 0%,
-    #3f4354 22%,
-    #666b82 48%,
-    #9ca1b7 72%,
-    #d8dbe5 92%,
-    #f4f5f8 100%
-  );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.footer-wordmark-container:hover .footer-wordmark-text {
+.footer-wordmark-stage:hover .footer-wordmark-text {
   transform: translateY(-2px);
 }
 
-/* Mirror / Reflection Effect - Flipped vertically starting directly at baseline */
+/* Mirror / Reflection Effect - True CSS Webkit Box Reflection with Mask Fallback */
 .footer-wordmark-reflection {
   position: absolute;
-  top: calc(100% - 5.5rem);
+  top: 100%;
   left: 0;
   right: 0;
   margin: 0 auto;
-  font-family: 'Newsreader', 'Lora', 'Georgia', 'Times New Roman', serif;
-  font-size: clamp(5.5rem, 16vw, 13.5rem);
-  font-weight: 500;
-  line-height: 0.85;
+  margin-top: -3.4rem; /* Aligns upside-down baseline seamlessly with the stage baseline */
+  font-family: 'Instrument Serif', 'Newsreader', 'Baskerville', 'Georgia', serif;
+  font-size: clamp(5.5rem, 16.5vw, 14.5rem);
+  font-weight: 400;
+  line-height: 0.95;
   letter-spacing: -0.015em;
   text-transform: none;
   text-align: center;
   pointer-events: none;
   z-index: 1;
 
-  /* Inverted reflection */
+  /* Inverted Reflection */
   transform: scaleY(-1);
   transform-origin: center top;
 
-  /* Gradient for reflected text fading into ground */
+  /* Reflection Gradient matching upside-down orientation */
   background: linear-gradient(
     180deg,
-    #d8dbe5 0%,
-    #9ca1b7 30%,
-    #666b82 60%,
-    rgba(42, 44, 56, 0.2) 85%,
+    #eef1fb 0%,
+    #969cb8 25%,
+    #5f6580 50%,
+    #252834 75%,
     transparent 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 
-  /* Gradual mask that smoothly diffuses out the reflection like polished glass/paper */
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 35%, transparent 65%);
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 35%, transparent 65%);
-  filter: blur(1px);
-  opacity: 0.55;
-  transition: opacity 0.5s ease;
+  /* Precise mask: visible only at top, quickly and smoothly fading out into blackness */
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.15) 20%, transparent 45%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.15) 20%, transparent 45%);
+  filter: blur(0.5px);
+  opacity: 0.6;
+  transition: opacity 0.4s ease;
 }
 
-.footer-wordmark-container:hover .footer-wordmark-reflection {
-  opacity: 0.7;
+.footer-wordmark-stage:hover .footer-wordmark-reflection {
+  opacity: 0.8;
 }
 
 /* Sub-footer Micro Bar */
@@ -572,5 +560,6 @@
   color: #fb923c; /* orange-400 */
   transform: translateY(-1px);
 }
+
 
 
