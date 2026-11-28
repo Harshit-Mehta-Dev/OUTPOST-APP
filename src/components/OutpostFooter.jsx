@@ -212,6 +212,36 @@ export default function OutpostFooter() {
           </div>
         </div>
 
+        {/* 🌟 Big Elegant Wordmark Section with Reflection & Atmospheric Shimmer */}
+        <div className="footer-wordmark-wrapper">
+          <div className="footer-wordmark-container">
+            {/* Ambient Aurora / Tactical Campfire Flare behind the text */}
+            <div className="footer-wordmark-glow" />
+            
+            {/* Main Wordmark Heading */}
+            <h1 className="footer-wordmark-text">
+              Outpost
+            </h1>
+
+            {/* Mirror / Water Reflection Effect */}
+            <div className="footer-wordmark-reflection" aria-hidden="true">
+              Outpost
+            </div>
+          </div>
+
+          {/* Sub-footer Micro Credits / Links Bar */}
+          <div className="footer-wordmark-subbar">
+            <p className="footer-subbar-tagline">
+              &copy; 2026 Outpost Inc. &bull; Made for scouts who value authentic tactical basecamps &amp; dialogue.
+            </p>
+            <div className="footer-subbar-links">
+              <button type="button" onClick={() => handleOpenSection('privacy-charter')} className="subbar-link">Privacy</button>
+              <button type="button" onClick={() => handleOpenSection('terms-compact')} className="subbar-link">Terms</button>
+              <button type="button" onClick={() => handleOpenSection('support-line')} className="subbar-link">Security</button>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       {/* Global Interactive Command Directory Modal */}
