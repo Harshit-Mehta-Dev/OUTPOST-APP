@@ -347,167 +347,191 @@
 
 .footer-wordmark-wrapper {
   position: relative;
-  width: 100%;
-  margin-top: 4rem;
-  padding-top: 2rem;
-  padding-bottom: 2.5rem;
+  width: 100vw;
+  margin-left: calc(-50vw + 50%);
+  margin-right: calc(-50vw + 50%);
+  margin-top: 5rem;
+  padding-top: 4rem;
+  padding-bottom: 2rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  overflow: visible;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: radial-gradient(
+    ellipse 85% 60% at 50% 10%,
+    rgba(255, 255, 255, 0.015) 0%,
+    transparent 100%
+  );
 }
 
 .footer-wordmark-container {
   position: relative;
   width: 100%;
+  max-width: 1350px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 1.5rem 0 3rem 0;
+  padding: 1rem 1rem 5.5rem 1rem;
   user-select: none;
-  perspective: 1000px;
 }
 
-/* Atmospheric Tactical Flare behind the wordmark */
+/* Atmospheric Tactical Warm Flare behind the wordmark */
 .footer-wordmark-glow {
   position: absolute;
-  top: 40%;
+  top: 35%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 80%;
-  max-width: 850px;
-  height: 180px;
+  width: 70%;
+  max-width: 750px;
+  height: 220px;
   background: radial-gradient(
     ellipse at center,
-    rgba(234, 88, 12, 0.16) 0%,
-    rgba(249, 115, 22, 0.08) 40%,
-    transparent 70%
+    rgba(234, 88, 12, 0.12) 0%,
+    rgba(249, 115, 22, 0.05) 45%,
+    transparent 75%
   );
-  filter: blur(50px);
+  filter: blur(60px);
   pointer-events: none;
   z-index: 0;
-  animation: wordmarkPulse 7s ease-in-out infinite alternate;
+  animation: wordmarkPulse 6s ease-in-out infinite alternate;
 }
 
 @keyframes wordmarkPulse {
   0% {
-    opacity: 0.6;
-    transform: translate(-50%, -50%) scale(0.92);
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(0.95);
   }
   100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.08);
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.05);
   }
 }
 
-/* Main Outpost Wordmark */
+/* Main Outpost Wordmark - True Book Antiqua / Didone Serif */
 .footer-wordmark-text {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin: 0;
   padding: 0;
-  font-family: 'Cinzel', 'Playfair Display', 'Malinton', Georgia, serif;
-  font-size: clamp(4.5rem, 15vw, 12.5rem);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
+  font-family: 'Newsreader', 'Lora', 'Georgia', 'Times New Roman', serif;
+  font-size: clamp(5.5rem, 16vw, 13.5rem);
+  font-weight: 500;
+  line-height: 0.85;
+  letter-spacing: -0.015em;
+  text-transform: none; /* Title case: "Outpost" exactly like "Hiredge" */
   text-align: center;
   display: inline-block;
   cursor: default;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s ease;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Sophisticated dual-tone metallic gradient blending deep dark slate to frosted bright silver with warm ambient edge */
+  /* Exact Hiredge dual-tone gradient: solid dark top fading down smoothly to soft silver-gray */
   background: linear-gradient(
     180deg,
-    #ffffff 0%,
-    #f4f4f5 15%,
-    #d4d4d8 35%,
-    #a1a1aa 60%,
-    #71717a 85%,
-    #3f3f46 100%
+    #181920 0%,
+    #21232d 20%,
+    #323543 45%,
+    #53576b 65%,
+    #8d92a6 85%,
+    #c9cdd8 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.7));
+}
+
+/* In Dark Theme: Elegant luminous slate with pure dark core fading down into bright frosted ivory */
+[data-theme="dark"] .footer-wordmark-text,
+.outpost-footer .footer-wordmark-text {
+  background: linear-gradient(
+    180deg,
+    #2a2c38 0%,
+    #3f4354 22%,
+    #666b82 48%,
+    #9ca1b7 72%,
+    #d8dbe5 92%,
+    #f4f5f8 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .footer-wordmark-container:hover .footer-wordmark-text {
-  transform: translateY(-4px) scale(1.015);
-  filter: drop-shadow(0 0 35px rgba(234, 88, 12, 0.28)) drop-shadow(0 10px 25px rgba(0, 0, 0, 0.9));
+  transform: translateY(-2px);
 }
 
-/* Mirror / Reflection Effect */
+/* Mirror / Reflection Effect - Flipped vertically starting directly at baseline */
 .footer-wordmark-reflection {
   position: absolute;
-  top: calc(100% - 3.2rem);
+  top: calc(100% - 5.5rem);
   left: 0;
   right: 0;
   margin: 0 auto;
-  font-family: 'Cinzel', 'Playfair Display', 'Malinton', Georgia, serif;
-  font-size: clamp(4.5rem, 15vw, 12.5rem);
-  font-weight: 700;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
+  font-family: 'Newsreader', 'Lora', 'Georgia', 'Times New Roman', serif;
+  font-size: clamp(5.5rem, 16vw, 13.5rem);
+  font-weight: 500;
+  line-height: 0.85;
+  letter-spacing: -0.015em;
+  text-transform: none;
   text-align: center;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
 
   /* Inverted reflection */
   transform: scaleY(-1);
   transform-origin: center top;
 
+  /* Gradient for reflected text fading into ground */
   background: linear-gradient(
     180deg,
-    rgba(212, 212, 216, 0.45) 0%,
-    rgba(161, 161, 170, 0.2) 25%,
-    rgba(113, 113, 122, 0.08) 50%,
-    transparent 85%
+    #d8dbe5 0%,
+    #9ca1b7 30%,
+    #666b82 60%,
+    rgba(42, 44, 56, 0.2) 85%,
+    transparent 100%
   );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 
-  /* Smooth fade-out mask to mirror wet-floor / glass table reflection */
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, transparent 65%);
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, transparent 65%);
-  filter: blur(1.5px);
+  /* Gradual mask that smoothly diffuses out the reflection like polished glass/paper */
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 35%, transparent 65%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 35%, transparent 65%);
+  filter: blur(1px);
   opacity: 0.55;
-  transition: opacity 0.5s ease, filter 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.5s ease;
 }
 
 .footer-wordmark-container:hover .footer-wordmark-reflection {
-  opacity: 0.75;
-  filter: blur(1px);
-  transform: scaleY(-1) translateY(4px);
+  opacity: 0.7;
 }
 
 /* Sub-footer Micro Bar */
 .footer-wordmark-subbar {
   width: 100%;
   max-width: 1280px;
-  margin-top: 2rem;
-  padding-top: 1.5rem;
+  margin-top: 1.5rem;
+  padding: 1.5rem 1.5rem 0 1.5rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 0.785rem;
+  font-size: 0.8rem;
   color: #71717a; /* zinc-500 */
 }
 
 @media (min-width: 768px) {
   .footer-wordmark-subbar {
     flex-direction: row;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
   }
 }
 
@@ -528,7 +552,7 @@
 .footer-subbar-links {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: 2rem;
 }
 
 .subbar-link {
@@ -537,7 +561,7 @@
   padding: 0;
   margin: 0;
   font-family: inherit;
-  font-size: 0.785rem;
+  font-size: 0.8rem;
   color: #71717a; /* zinc-500 */
   cursor: pointer;
   transition: color 0.2s ease, transform 0.2s ease;
@@ -548,4 +572,5 @@
   color: #fb923c; /* orange-400 */
   transform: translateY(-1px);
 }
+
 
