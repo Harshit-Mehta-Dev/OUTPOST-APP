@@ -1,0 +1,718 @@
+/* ==========================================================================
+   OUTPOST — DARK LABEL PORTAL & THROWABLE DECK LANDING
+   Palette:
+     ground:        #0A0C0E
+     secondary:     #101317
+     ink:           #EDE7DC
+     secondary ink: #9EA5A8
+     muted:         #6C7378
+     amber:         #E8913C
+     teal:          #2E6B72
+     hairlines:     rgba(237, 231, 220, 0.13)
+   ========================================================================== */
+
+.lp-root {
+  --lp-bg: #0A0C0E;
+  --lp-bg-2: #101317;
+  --lp-ink: #EDE7DC;
+  --lp-ink-2: #9EA5A8;
+  --lp-muted: #6C7378;
+  --lp-amber: #E8913C;
+  --lp-teal: #2E6B72;
+  --lp-line: rgba(237, 231, 220, 0.13);
+
+  background-color: var(--lp-bg);
+  color: var(--lp-ink);
+  font-family: 'Sora', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: clip;
+  position: relative;
+}
+
+.lp-root *,
+.lp-root *::before,
+.lp-root *::after {
+  box-sizing: border-box;
+}
+
+.lp-display {
+  font-family: 'Syne', sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.lp-label {
+  font-family: 'Sora', sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--lp-muted);
+}
+
+/* ==========================================================================
+   0. NAVIGATION (Fixed 58px bar, 14px backdrop blur, bottom hairline)
+   ========================================================================== */
+
+.lp-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 58px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(20px, 4vw, 48px);
+  background: rgba(10, 12, 14, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.lp-nav-brand {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--lp-ink);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.lp-nav-brand-dot {
+  color: var(--lp-amber);
+}
+
+.lp-nav-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 32px);
+}
+
+.lp-nav-link {
+  font-family: 'Sora', sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--lp-ink-2);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.lp-nav-link:hover {
+  color: var(--lp-amber);
+}
+
+.lp-nav-pill {
+  font-family: 'Sora', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--lp-ink);
+  background: transparent;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  padding: 7px 16px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.lp-nav-pill:hover {
+  border-color: var(--lp-amber);
+  color: var(--lp-amber);
+}
+
+@media (max-width: 640px) {
+  .lp-nav-links .lp-nav-link {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   1. PORTAL HERO (~250vh tall, sticky 100vh stage, overflow hidden, isolate)
+   ========================================================================== */
+
+.lp-portal {
+  position: relative;
+  height: 250vh;
+  width: 100%;
+}
+
+.lp-portal-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lp-bg);
+}
+
+.lp-portal-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.lp-portal-duotone {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(135deg, var(--lp-amber) 0%, var(--lp-teal) 100%);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.lp-portal-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(circle at center, rgba(10, 12, 14, 0.15) 20%, rgba(10, 12, 14, 0.88) 100%);
+  pointer-events: none;
+}
+
+/* Two solid panels meeting in the middle so hero begins CLOSED */
+.lp-portal-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  background: var(--lp-bg);
+  z-index: 4;
+  will-change: transform;
+}
+
+.lp-portal-panel--left {
+  left: 0;
+  border-right: 1px solid var(--lp-line);
+}
+
+.lp-portal-panel--right {
+  right: 0;
+  border-left: 1px solid var(--lp-line);
+}
+
+/* Two small accent dots at the centre */
+.lp-portal-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lp-portal-dot--amber {
+  background: var(--lp-amber);
+}
+
+.lp-portal-dot--teal {
+  background: var(--lp-teal);
+}
+
+/* Portal Wordmark split into two spans on one line */
+.lp-portal-title {
+  position: relative;
+  z-index: 6;
+  margin: 0;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.6rem, 8.5vw, 7.2rem);
+  line-height: 0.95;
+  color: var(--lp-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  user-select: none;
+  will-change: transform, letter-spacing;
+}
+
+.lp-portal-half {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* Corner metadata pinned to top and bottom edges */
+.lp-portal-meta {
+  position: absolute;
+  left: clamp(20px, 4vw, 48px);
+  right: clamp(20px, 4vw, 48px);
+  z-index: 7;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.lp-portal-meta--top {
+  top: 78px;
+}
+
+.lp-portal-meta--bottom {
+  bottom: 24px;
+}
+
+/* ==========================================================================
+   2. STATEMENT FOLD (Full-height, 22ch statement, outlined numeral, circle img)
+   ========================================================================== */
+
+.lp-statement {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--lp-bg-2);
+  border-top: 1px solid var(--lp-line);
+  border-bottom: 1px solid var(--lp-line);
+  display: flex;
+  align-items: center;
+  padding: 120px clamp(20px, 6vw, 88px);
+  overflow: hidden;
+}
+
+.lp-statement-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 960px;
+}
+
+.lp-statement-numeral {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(5rem, 13vw, 10.5rem);
+  line-height: 0.9;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(237, 231, 220, 0.22);
+  margin: 0 0 24px 0;
+  user-select: none;
+}
+
+.lp-statement-copy {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: clamp(24px, 3.6vw, 52px);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  max-width: 22ch;
+  margin: 20px 0 0 0;
+  color: var(--lp-ink);
+}
+
+.lp-statement-amber {
+  color: var(--lp-amber);
+}
+
+.lp-statement-circle {
+  position: absolute;
+  right: -8vw;
+  top: 50%;
+  width: clamp(260px, 34vw, 480px);
+  height: clamp(260px, 34vw, 480px);
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0.24;
+  border: 1px solid var(--lp-line);
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform;
+}
+
+/* ==========================================================================
+   3. RELEASES (Two columns + Throwable Card Deck)
+   ========================================================================== */
+
+.lp-releases {
+  padding: 120px clamp(20px, 6vw, 88px);
+  background: var(--lp-bg);
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.lp-releases-grid {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(40px, 6vw, 96px);
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .lp-releases-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lp-releases-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  margin: 14px 0 20px 0;
+  color: var(--lp-ink);
+}
+
+.lp-releases-lede {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--lp-ink-2);
+  max-width: 42ch;
+  margin: 0 0 32px 0;
+}
+
+.lp-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.lp-btn {
+  font-family: 'Sora', sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-line);
+  background: transparent;
+  color: var(--lp-ink);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.lp-btn:hover {
+  border-color: var(--lp-amber);
+  color: var(--lp-amber);
+}
+
+.lp-btn--teal:hover {
+  border-color: var(--lp-teal);
+  color: var(--lp-teal);
+}
+
+/* Throwable Deck */
+.lp-deck-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lp-deck {
+  position: relative;
+  width: min(100%, 400px);
+  aspect-ratio: 1 / 1;
+  outline: none;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+
+.lp-deck:active {
+  cursor: grabbing;
+}
+
+.lp-deck:focus-visible {
+  outline: 1px solid var(--lp-amber);
+  outline-offset: 8px;
+}
+
+.lp-card {
+  position: absolute;
+  inset: 0;
+  background: var(--lp-bg-2);
+  border: 1px solid var(--lp-line);
+  border-radius: 14px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* Drop shadow ONLY on deck cards per spec */
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  will-change: transform, opacity;
+}
+
+.lp-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lp-card-code {
+  color: var(--lp-amber);
+}
+
+.lp-card-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--lp-ink);
+  margin: 0 0 10px 0;
+}
+
+.lp-card-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--lp-ink-2);
+  margin: 0;
+}
+
+.lp-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--lp-line);
+}
+
+.lp-deck-meta {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.lp-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.lp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(237, 231, 220, 0.2);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.lp-dot.is-active {
+  background: var(--lp-amber);
+  transform: scale(1.25);
+}
+
+/* ==========================================================================
+   4. ROSTER (Hairline-ruled rows)
+   ========================================================================== */
+
+.lp-roster {
+  padding: 110px clamp(20px, 6vw, 88px);
+  background: var(--lp-bg-2);
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.lp-section-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.lp-roster-list {
+  margin-top: 32px;
+  border-top: 1px solid var(--lp-line);
+}
+
+.lp-roster-row {
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.lp-roster-tag {
+  color: var(--lp-amber);
+}
+
+.lp-roster-name {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.25rem, 2.4vw, 1.9rem);
+  letter-spacing: -0.02em;
+  color: var(--lp-ink);
+}
+
+.lp-roster-count {
+  font-family: 'Sora', sans-serif;
+  font-size: 12px;
+  color: var(--lp-muted);
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 640px) {
+  .lp-roster-row {
+    grid-template-columns: 1fr auto;
+  }
+  .lp-roster-tag {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ==========================================================================
+   5. DATES TABLE (Collapses to 2-column grid per row on narrow screens)
+   ========================================================================== */
+
+.lp-dates {
+  padding: 110px clamp(20px, 6vw, 88px);
+  background: var(--lp-bg);
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.lp-dates-table {
+  width: 100%;
+  margin-top: 32px;
+  border-collapse: collapse;
+}
+
+.lp-dates-table thead th {
+  text-align: left;
+  padding: 0 0 14px 0;
+  border-bottom: 1px solid var(--lp-line);
+  font-family: 'Sora', sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--lp-muted);
+}
+
+.lp-dates-table tbody tr {
+  border-bottom: 1px solid var(--lp-line);
+}
+
+.lp-dates-table tbody td {
+  padding: 20px 12px 20px 0;
+  font-size: 13.5px;
+  color: var(--lp-ink-2);
+}
+
+.lp-dates-table tbody td:first-child {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+  color: var(--lp-ink);
+}
+
+@media (max-width: 720px) {
+  .lp-dates-table thead {
+    display: none;
+  }
+  .lp-dates-table,
+  .lp-dates-table tbody {
+    display: block;
+  }
+  .lp-dates-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    padding: 18px 0;
+  }
+  .lp-dates-table tbody td {
+    padding: 0;
+  }
+}
+
+/* ==========================================================================
+   6. CLOSE (Headline, fine-print, 2 buttons, hairline strip, cropped wordmark)
+   ========================================================================== */
+
+.lp-close {
+  padding: 110px clamp(20px, 6vw, 88px) 0 clamp(20px, 6vw, 88px);
+  background: var(--lp-bg-2);
+  overflow: hidden;
+}
+
+.lp-close-top {
+  max-width: 1200px;
+  margin: 0 auto 72px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 32px;
+}
+
+.lp-close-headline {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  margin: 0 0 12px 0;
+  color: var(--lp-ink);
+}
+
+.lp-close-fine {
+  font-size: 13px;
+  color: var(--lp-muted);
+  margin: 0;
+}
+
+.lp-close-strip {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px 0;
+  border-top: 1px solid var(--lp-line);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lp-close-wordmark {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(4.5rem, 18.5vw, 18rem);
+  line-height: 0.85;
+  letter-spacing: -0.03em;
+  color: var(--lp-ink);
+  text-align: center;
+  width: 100%;
+  margin: 24px 0 0 0;
+  transform: translateY(16%);
+  user-select: none;
+}
+
+/* ==========================================================================
+   ONE-SHOT ENTRY REVEALS (Scoped to .reveal-ready when reduced-motion is off)
+   ========================================================================== */
+
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-ready [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
