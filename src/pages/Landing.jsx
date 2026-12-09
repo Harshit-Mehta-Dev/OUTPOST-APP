@@ -11,7 +11,7 @@ import FounderSection from '../components/landing/FounderSection';
 import FeedbackForm from '../components/FeedbackForm';
 import { GeometricBorder } from '../components/ui/GeometricBorder';
 import VideoSection from '../components/landing/VideoSection';
-import heroImg from '../assets/hero.png';
+import bgImg from '../assets/outpost_loading_bg.png';
 import './Landing.css';
 
 const SectionBlendDivider = () => (
@@ -44,22 +44,16 @@ const PortalHero = () => {
     if (prefersReduced) return;
 
     let rafId = null;
+    let currentP = 0;
+    let targetP = 0;
 
-    const update = () => {
-      rafId = null;
-      const portal = portalRef.current;
-      if (!portal) return;
-
-      const rect = portal.getBoundingClientRect();
-      const scrollable = Math.max(1, portal.offsetHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, -rect.top / scrollable));
-
+    const applyTransforms = (p) => {
       if (imgRef.current) {
-        const scale = 1.18 - p * 0.18;
-        imgRef.current.style.transform = `scale(${scale.toFixed(4)})`;
+        const scale = 1.15 - p * 0.15;
+        imgRef.current.style.transform = `scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)`;
       }
       if (duotoneRef.current) {
-        duotoneRef.current.style.opacity = (p * 0.32).toFixed(3);
+        duotoneRef.current.style.opacity = (p * 0.35).toFixed(3);
       }
       if (panelLeftRef.current) {
         panelLeftRef.current.style.transform = `translate3d(${(-p * 105).toFixed(2)}%, 0, 0)`;
@@ -68,30 +62,49 @@ const PortalHero = () => {
         panelRightRef.current.style.transform = `translate3d(${(p * 105).toFixed(2)}%, 0, 0)`;
       }
       if (dotAmberRef.current) {
-        dotAmberRef.current.style.transform = `translate3d(${(-p * 42).toFixed(2)}vw, ${(-p * 38).toFixed(2)}vh, 0)`;
+        dotAmberRef.current.style.transform = `translate3d(${(-p * 42).toFixed(2)}vw, ${(-p * 36).toFixed(2)}vh, 0)`;
       }
       if (dotTealRef.current) {
-        dotTealRef.current.style.transform = `translate3d(${(p * 42).toFixed(2)}vw, ${(p * 38).toFixed(2)}vh, 0)`;
+        dotTealRef.current.style.transform = `translate3d(${(p * 42).toFixed(2)}vw, ${(p * 36).toFixed(2)}vh, 0)`;
       }
       if (titleRef.current) {
-        const titleScale = 1 + p * 0.18;
-        const tracking = 0.06 - p * 0.09;
-        titleRef.current.style.transform = `scale(${titleScale.toFixed(4)})`;
+        const titleScale = 1 + p * 0.14;
+        const tracking = 0.05 - p * 0.075;
+        titleRef.current.style.transform = `scale3d(${titleScale.toFixed(4)}, ${titleScale.toFixed(4)}, 1)`;
         titleRef.current.style.letterSpacing = `${tracking.toFixed(4)}em`;
+        titleRef.current.style.opacity = `${Math.max(0, 1 - Math.max(0, (p - 0.72) / 0.28)).toFixed(3)}`;
       }
       if (halfLeftRef.current) {
-        halfLeftRef.current.style.transform = `translate3d(${(-p * 52).toFixed(2)}%, 0, 0)`;
+        halfLeftRef.current.style.transform = `translate3d(${(-p * 36).toFixed(2)}%, 0, 0)`;
       }
       if (halfRightRef.current) {
-        halfRightRef.current.style.transform = `translate3d(${(p * 52).toFixed(2)}%, 0, 0)`;
+        halfRightRef.current.style.transform = `translate3d(${(p * 36).toFixed(2)}%, 0, 0)`;
       }
+    };
+
+    const tick = () => {
+      currentP += (targetP - currentP) * 0.14;
+      if (Math.abs(targetP - currentP) < 0.0005) {
+        currentP = targetP;
+        applyTransforms(currentP);
+        rafId = null;
+        return;
+      }
+      applyTransforms(currentP);
+      rafId = requestAnimationFrame(tick);
     };
 
     const onScroll = () => {
-      if (!rafId) rafId = requestAnimationFrame(update);
+      const portal = portalRef.current;
+      if (!portal) return;
+      const rect = portal.getBoundingClientRect();
+      const scrollable = Math.max(1, portal.offsetHeight - window.innerHeight);
+      targetP = Math.min(1, Math.max(0, -rect.top / scrollable));
+      if (!rafId) rafId = requestAnimationFrame(tick);
     };
 
-    update();
+    onScroll();
+    applyTransforms(targetP);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
@@ -104,9 +117,10 @@ const PortalHero = () => {
   return (
     <section ref={portalRef} className="lp-portal">
       <div className="lp-portal-stage">
-        <img ref={imgRef} src={heroImg} alt="Outpost Basecamp" className="lp-portal-img" />
+        <img ref={imgRef} src={bgImg} alt="Outpost Basecamp" className="lp-portal-img" />
         <div ref={duotoneRef} className="lp-portal-duotone" style={{ opacity: 0 }} />
         <div className="lp-portal-veil" />
+        <div className="lp-portal-bottom-fade" />
 
         <div ref={panelLeftRef} className="lp-portal-panel lp-portal-panel--left" />
         <div ref={panelRightRef} className="lp-portal-panel lp-portal-panel--right" />
@@ -124,7 +138,7 @@ const PortalHero = () => {
           <span className="lp-label">SCROLL TO OPEN</span>
         </div>
         <div className="lp-portal-meta lp-portal-meta--bottom">
-          <span className="lp-label">E2EE TACTICAL COMMS</span>
+          <span className="lp-label" />
           <span className="lp-label">2026 EDITION</span>
         </div>
       </div>
