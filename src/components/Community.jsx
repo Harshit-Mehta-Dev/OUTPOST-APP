@@ -88,7 +88,13 @@ const Community = () => {
           <p className="community-subtitle">The rules of the basecamp are simple, transparent, and built for your protection.</p>
         </motion.div>
 
-        <div className="community-tabs-container glass-panel">
+        <motion.div
+          className="community-tabs-container glass-panel"
+          initial={{ opacity: 0, scale: 0.9, y: 40 }}
+          whileInView={{ opacity: 1, scale: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 22 }}
+        >
           <div className="tabs-header">
             <button 
               className={`tab-btn ${activeTab === 'privacy' ? 'active' : ''}`}
@@ -144,7 +150,7 @@ const Community = () => {
               </motion.div>
             </AnimatePresence>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

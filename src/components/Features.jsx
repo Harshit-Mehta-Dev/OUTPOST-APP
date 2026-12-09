@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { Mic, Code2, Globe2, Shield, Gamepad2, Terminal, Headphones, Radio, Cpu, Laptop, Server, Wifi } from 'lucide-react';
 import './Features.css';
 
@@ -36,14 +37,28 @@ const featuresData = [
 const Features = () => {
   return (
     <section id="features" className="features-section container">
-      <div className="features-header">
+      <motion.div
+        className="features-header"
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.3 }}
+        transition={{ duration: 0.55, ease: 'easeOut' }}
+      >
         <h2 className="section-title">Built for <span className="text-gradient">Performance</span></h2>
         <p className="section-subtitle">Everything you need to communicate effectively, without the bloat.</p>
-      </div>
-      
+      </motion.div>
+
       <div className="features-grid">
         {featuresData.map((feature, index) => (
-          <div key={index} className="feature-card glass-panel sticker-container">
+          <motion.div
+            key={index}
+            className="feature-card glass-panel sticker-container"
+            initial={{ opacity: 0, y: 32, scale: 0.96 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.45, delay: index * 0.08, ease: 'easeOut' }}
+            whileHover={{ y: -8, scale: 1.02 }}
+          >
             {feature.stickers && (
               <>
                 <div className="sticker sticker-left">
@@ -54,15 +69,17 @@ const Features = () => {
                 </div>
               </>
             )}
-            <div 
-              className="feature-icon-wrapper" 
+            <motion.div
+              className="feature-icon-wrapper"
               style={{ boxShadow: `0 0 20px ${feature.glowColor}40` }}
+              whileHover={{ rotate: [0, -8, 8, 0], scale: 1.1 }}
+              transition={{ duration: 0.4 }}
             >
               {feature.icon}
-            </div>
+            </motion.div>
             <h3 className="feature-title">{feature.title}</h3>
             <p className="feature-description">{feature.description}</p>
-          </div>
+          </motion.div>
         ))}
       </div>
     </section>

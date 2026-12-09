@@ -188,3 +188,69 @@
     height: 1px;
   }
 }
+
+/* Typing cursor for Hero title */
+.hero-typing-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--accent-primary, #ff4500);
+  font-weight: 400;
+  animation: heroCursorBlink 0.75s step-end infinite;
+}
+
+.hero-typing-cursor.is-done {
+  animation: heroCursorBlink 1s step-end 3 forwards;
+  opacity: 0;
+}
+
+@keyframes heroCursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Running shimmer & arrow animation on Open App button */
+.btn-running-shimmer {
+  position: relative;
+  overflow: hidden;
+  animation: btnPulseGlow 2.6s ease-in-out infinite;
+}
+
+.btn-running-sweep {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  animation: btnSweepRun 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+.btn-running-arrow {
+  transition: transform 0.25s ease;
+  animation: btnArrowNudge 1.6s ease-in-out infinite;
+}
+
+.btn-running-shimmer:hover .btn-running-arrow {
+  transform: translateX(4px);
+}
+
+@keyframes btnSweepRun {
+  0% { left: -80%; }
+  60%, 100% { left: 140%; }
+}
+
+@keyframes btnArrowNudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(3px); }
+}
+
+@keyframes btnPulseGlow {
+  0%, 100% { box-shadow: 0 4px 18px rgba(var(--brand-primary, 234, 88, 12), 0.35); }
+  50% { box-shadow: 0 6px 28px rgba(var(--brand-primary, 234, 88, 12), 0.65); }
+}
