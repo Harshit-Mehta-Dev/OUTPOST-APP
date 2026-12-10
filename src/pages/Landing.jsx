@@ -165,8 +165,8 @@ const Landing = () => {
           <>
             <PortalHero />
             <div style={{ position: 'relative' }}>
-              <GeometricBorder side="left" opacity={0.35} />
-              <GeometricBorder side="right" opacity={0.35} />
+              <GeometricBorder side="left" opacity={0.48} />
+              <GeometricBorder side="right" opacity={0.48} />
               <Hero />
               <SectionBlendDivider />
               <VideoSection />
