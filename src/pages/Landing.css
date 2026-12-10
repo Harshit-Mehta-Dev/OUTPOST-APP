@@ -123,7 +123,7 @@
   justify-content: center;
   white-space: nowrap;
   user-select: none;
-  will-change: transform, letter-spacing;
+  will-change: transform, opacity;
 }
 
 .lp-portal-half {
@@ -157,4 +157,15 @@
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--lp-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-portal-img,
+  .lp-portal-duotone,
+  .lp-portal-panel,
+  .lp-portal-dot,
+  .lp-portal-title,
+  .lp-portal-half {
+    will-change: auto;
+  }
 }

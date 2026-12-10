@@ -9,6 +9,7 @@ export function ShaderAnimation() {
     if (!containerRef.current) return
 
     const container = containerRef.current
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
     // Vertex shader
     const vertexShader = `
@@ -63,8 +64,8 @@ export function ShaderAnimation() {
     const mesh = new THREE.Mesh(geometry, material)
     scene.add(mesh)
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
-    renderer.setPixelRatio(window.devicePixelRatio)
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "low-power" })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
 
     container.appendChild(renderer.domElement)
 
@@ -82,15 +83,29 @@ export function ShaderAnimation() {
     window.addEventListener("resize", onWindowResize, false)
 
     // Animation loop
-    const animate = () => {
+    let lastFrame = 0
+    const animate = (timestamp = 0) => {
+      if (document.hidden) return
       const animationId = requestAnimationFrame(animate)
-      uniforms.time.value += 0.05
+      const delta = lastFrame ? Math.min((timestamp - lastFrame) / 1000, 0.05) : 0
+      lastFrame = timestamp
+      if (!prefersReducedMotion) uniforms.time.value += delta * 3
       renderer.render(scene, camera)
 
       if (sceneRef.current) {
         sceneRef.current.animationId = animationId
       }
     }
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (sceneRef.current) cancelAnimationFrame(sceneRef.current.animationId)
+      } else {
+        lastFrame = 0
+        animate()
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
 
     // Store scene references for cleanup
     sceneRef.current = {
@@ -107,6 +122,7 @@ export function ShaderAnimation() {
     // Cleanup function
     return () => {
       window.removeEventListener("resize", onWindowResize)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
 
       if (sceneRef.current) {
         cancelAnimationFrame(sceneRef.current.animationId)

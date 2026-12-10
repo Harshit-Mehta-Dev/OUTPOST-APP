@@ -69,9 +69,7 @@ const PortalHero = () => {
       }
       if (titleRef.current) {
         const titleScale = 1 + p * 0.14;
-        const tracking = 0.05 - p * 0.075;
         titleRef.current.style.transform = `scale3d(${titleScale.toFixed(4)}, ${titleScale.toFixed(4)}, 1)`;
-        titleRef.current.style.letterSpacing = `${tracking.toFixed(4)}em`;
         titleRef.current.style.opacity = `${Math.max(0, 1 - Math.max(0, (p - 0.72) / 0.28)).toFixed(3)}`;
       }
       if (halfLeftRef.current) {

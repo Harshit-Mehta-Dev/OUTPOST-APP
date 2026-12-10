@@ -16,16 +16,38 @@ const Hero = () => {
       return;
     }
 
-    let i = 0;
-    const timer = setInterval(() => {
-      i += 1;
-      setCharCount(i);
-      if (i >= FULL_TEXT.length) {
-        clearInterval(timer);
-      }
-    }, 65);
+    let count = 0;
+    let deleting = false;
+    let pauseUntil = 0;
+    let timer;
 
-    return () => clearInterval(timer);
+    const tick = () => {
+      const now = Date.now();
+      if (now < pauseUntil) {
+        timer = window.setTimeout(tick, pauseUntil - now);
+        return;
+      }
+
+      if (!deleting) {
+        count = Math.min(count + 1, FULL_TEXT.length);
+        setCharCount(count);
+        if (count === FULL_TEXT.length) {
+          deleting = true;
+          pauseUntil = now + 1500;
+        }
+      } else {
+        count = Math.max(0, count - 1);
+        setCharCount(count);
+        if (count === 0) {
+          deleting = false;
+          pauseUntil = now + 350;
+        }
+      }
+      timer = window.setTimeout(tick, deleting ? 38 : 68);
+    };
+
+    timer = window.setTimeout(tick, 300);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const typed = FULL_TEXT.slice(0, charCount);
@@ -50,8 +72,9 @@ const Hero = () => {
           <h1 className="hero-title" aria-label={FULL_TEXT}>
             <span>{part1}</span>
             {part2 && <span className="text-gradient">{part2}</span>}
+            <br />
             <span>{part3}</span>
-            <span className={`hero-typing-cursor ${charCount >= FULL_TEXT.length ? 'is-done' : ''}`} aria-hidden="true">|</span>
+            <span className="hero-typing-cursor" aria-hidden="true">|</span>
           </h1>
           <div className="sticker sticker-right"><Zap size={24} /></div>
         </div>

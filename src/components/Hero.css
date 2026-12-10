@@ -87,8 +87,11 @@
 
 .hero-title {
   font-size: clamp(3rem, 8vw, 5.5rem);
+  width: 100%;
+  min-height: 2.1em;
   margin-bottom: 1.5rem;
   letter-spacing: -1px;
+  text-wrap: balance;
 }
 
 .hero-subtitle {
@@ -201,6 +204,16 @@
 .hero-typing-cursor.is-done {
   animation: heroCursorBlink 1s step-end 3 forwards;
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-typing-cursor,
+  .btn-running-shimmer,
+  .btn-running-sweep,
+  .btn-running-arrow,
+  .live-dot {
+    animation: none !important;
+  }
 }
 
 @keyframes heroCursorBlink {
