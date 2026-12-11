@@ -66,7 +66,7 @@ export default function StaffLogin() {
       localStorage.setItem('oauth_in_progress', 'true');
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth` },
+        options: { redirectTo: `${window.location.origin}/auth`, queryParams: { prompt: 'select_account' } },
       });
       if (oauthError) throw oauthError;
     } catch (err) {
@@ -123,11 +123,15 @@ export default function StaffLogin() {
         transition={{ duration: 0.35, ease: 'easeOut' }}
         aria-labelledby="staff-auth-title"
       >
-        <div className="staff-auth-icon"><ShieldCheck size={27} aria-hidden="true" /></div>
-        <p className="staff-auth-eyebrow">OUTPOST • RESTRICTED ACCESS</p>
-        <h1 id="staff-auth-title" className="auth-title">Staff sign in</h1>
-        <p className="auth-subtitle staff-auth-subtitle">For authorized administrators and developers.</p>
+        <div className="staff-auth-intro">
+          <div className="staff-auth-icon"><ShieldCheck size={27} aria-hidden="true" /></div>
+          <p className="staff-auth-eyebrow">OUTPOST • RESTRICTED ACCESS</p>
+          <h1 id="staff-auth-title" className="auth-title">Staff sign in</h1>
+          <p className="auth-subtitle staff-auth-subtitle">For authorized administrators and developers.</p>
+          <p className="staff-auth-note">Sign in with your account. Staff access is verified securely by Outpost.</p>
+        </div>
 
+        <div className="staff-auth-actions">
         <form className="auth-form staff-auth-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="staff-email">Work email</label>
@@ -170,6 +174,7 @@ export default function StaffLogin() {
         </button>
 
         <Link className="staff-auth-back" to="/auth"><ArrowLeft size={15} /> Back to regular sign in</Link>
+        </div>
       </motion.section>
     </main>
   );
