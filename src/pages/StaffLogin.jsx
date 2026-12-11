@@ -42,7 +42,7 @@ export default function StaffLogin() {
     const access = await response.json().catch(() => ({}));
     if (!response.ok || !['admin', 'developer'].includes(access.role)) {
       if (response.status === 403) {
-        throw new Error(`Google verified ${user?.email || 'your account'}, but that exact email is not enabled for staff access. The server checks its ADMIN_EMAILS and DEVELOPER_EMAILS settings.`);
+        throw new Error('Your account is not authorized for staff access. Contact the system administrator.');
       }
       throw new Error('Staff sign-in could not verify your session. Please sign out and try again.');
     }
