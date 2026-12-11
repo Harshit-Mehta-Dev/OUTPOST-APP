@@ -67,15 +67,16 @@ const Auth = () => {
         const verifyStaffOAuth = async () => {
           try {
             const { data: { session: storedSession } } = await supabase.auth.getSession();
-            let session = storedSession;
-            if (!session?.access_token) throw new Error('Google did not return an active session.');
+            if (!storedSession?.refresh_token) throw new Error('Google sign-in did not return an active session. Please sign in again.');
+            // Always exchange the callback's stored session for a fresh access token
+            // before asking the API to authorize staff access.
+            const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+            if (refreshError || !refreshed.session?.access_token) {
+              throw new Error('Google sign-in could not refresh your Outpost session. Sign out and try again.');
+            }
+            const session = refreshed.session;
             if (session.access_token.split('.').length !== 3) {
-              const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
-              if (refreshError) throw new Error('Google sign-in returned an invalid session token. Sign out of Outpost, then choose your developer Google account again.');
-              session = refreshed.session;
-              if (!session?.access_token || session.access_token.split('.').length !== 3) {
-                throw new Error('Google sign-in is still returning an invalid session token. Sign out of Outpost and try Google sign-in again.');
-              }
+              throw new Error('Google sign-in did not return a valid Outpost session. Sign out and try again.');
             }
             const coreApi = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
             const response = await fetch(`${coreApi}/api/admin/access`, {
@@ -87,7 +88,7 @@ const Auth = () => {
               if (response.status === 403) {
                 throw new Error(`Google verified ${supabaseUser.email || 'your account'}, but that exact email is not enabled for staff access. The server checks its ADMIN_EMAILS and DEVELOPER_EMAILS settings.`);
               }
-              throw new Error([access.error, access.detail].filter(Boolean).join(' — ') || 'The staff authorization service is unavailable. Please try again later.');
+              throw new Error('Google sign-in succeeded, but Outpost could not verify your session. Please sign out and try again.');
             }
             if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');
