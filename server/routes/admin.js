@@ -7,6 +7,7 @@ const Message = require('../models/Message');
 const requireAuth = require('../middleware/verifiedSupabaseAuth');
 const requireAdmin = require('../middleware/adminAuth');
 const { verifyTurnstileToken } = require('../utils/captcha');
+const { getStaffRole } = require('../utils/staffAccess');
 
 const staffCaptchaLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
 
@@ -20,9 +21,11 @@ router.post('/verify-captcha', staffCaptchaLimiter, async (req, res) => {
 router.use(requireAuth);
 router.use(requireAdmin);
 
-router.get('/access', (req, res) => {
+router.get('/access', requireAuth, (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ role: req.staffRole });
+  const role = getStaffRole(req.user?.email);
+  if (!role) return res.status(403).json({ error: 'This account is not on the server staff allowlist.' });
+  res.json({ role });
 });
 
 // ========================

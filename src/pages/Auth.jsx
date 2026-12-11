@@ -75,7 +75,10 @@ const Auth = () => {
             });
             const access = await response.json().catch(() => ({}));
             if (!response.ok || !['admin', 'developer'].includes(access.role)) {
-              throw new Error('This Google account is not enabled for staff access. Ask an administrator to add its exact email to the server allowlist.');
+              if (response.status === 403) {
+                throw new Error(`Google verified ${supabaseUser.email || 'your account'}, but that exact email is not enabled for staff access. The server checks its ADMIN_EMAILS and DEVELOPER_EMAILS settings.`);
+              }
+              throw new Error(access.error || 'The staff authorization service is unavailable. Please try again later.');
             }
             if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');

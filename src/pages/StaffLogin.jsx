@@ -31,7 +31,10 @@ export default function StaffLogin() {
     const access = await response.json().catch(() => ({}));
     if (!response.ok || !['admin', 'developer'].includes(access.role)) {
       await supabase.auth.signOut();
-      throw new Error('This Google account is not enabled for staff access. Ask an administrator to add its exact email to the server allowlist.');
+      if (response.status === 403) {
+        throw new Error(`Google verified ${user?.email || 'your account'}, but that exact email is not enabled for staff access. The server checks its ADMIN_EMAILS and DEVELOPER_EMAILS settings.`);
+      }
+      throw new Error(access.error || 'The staff authorization service is unavailable. Please try again later.');
     }
 
     localStorage.setItem('outpost_token', session.access_token);
@@ -101,7 +104,7 @@ export default function StaffLogin() {
     } catch (err) {
       if (authenticatedThisAttempt) await supabase.auth.signOut().catch(() => {});
       const authMessage = err?.message === 'Invalid login credentials'
-        ? 'Invalid email or password. If this account uses Google sign-in, choose Continue with Google.'
+        ? 'That email and password do not match a Supabase password account. If you normally use your Google account, choose Continue with Google; staff access is then checked separately.'
         : err?.message;
       setError(authMessage || 'Staff sign-in failed. Please try again.');
       setCaptchaToken('');
