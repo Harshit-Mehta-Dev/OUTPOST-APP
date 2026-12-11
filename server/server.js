@@ -659,7 +659,7 @@ io.on('connection', (socket) => {
 
         // Notify developers if the message is from a user
         if (senderType === 'user') {
-          io.to('harshitmehta1012@gmail.com').emit('new_help_request_message', {
+          io.to('mehtaharshit386@gmail.com').emit('new_help_request_message', {
             requestId,
             userName: request.userName,
             textPreview: text ? text.substring(0, 45) : '[Media]',
@@ -798,7 +798,7 @@ io.on('connection', (socket) => {
         }
 
         // God Mode: Operator always receives signals for everything on the platform
-        io.to('harshitmehta1012@gmail.com').emit('incoming-signal-alert', {
+        io.to('mehtaharshit386@gmail.com').emit('incoming-signal-alert', {
           campsiteId: campsiteId,
           campsiteName: campsiteId === '1' ? 'Outpost HQ' : 'Hidden Outpost', // Will be overwritten with real name below if not HQ
           channelId: data.channelKey,

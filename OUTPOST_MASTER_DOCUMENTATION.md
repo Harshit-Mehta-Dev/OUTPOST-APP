@@ -118,7 +118,7 @@
 - **Header Mini-Player:** Real-time playing track indicator in the top navigation bar with one-click jump to Chill Zone.
 
 ### 3.7 Operator Terminal & Command Deck
-- **Developer/Admin Command Deck:** Floating operator tools for server admins and verified developers (`harshitmehta1012@gmail.com`).
+- **Developer/Admin Command Deck:** Floating operator tools for server admins and verified developers (`mehtaharshit386@gmail.com`).
 - **Emergency Purge Protocols:** Force-delete messages server-wide, kick unruly scouts, and broadcast emergency basecamp alerts.
 - **System Telemetry:** Real-time connection latency, active socket count, and memory allocation counters.
 

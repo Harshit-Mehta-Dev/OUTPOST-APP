@@ -18,7 +18,7 @@ async function testCreate() {
         totalScouts: 1,
         activeScouts: 1,
         color: "#ffcc00",
-        adminEmail: "harshitmehta1012@gmail.com",
+        adminEmail: "mehtaharshit386@gmail.com",
         adminUsername: "harshitmehta1012",
         isPublic: true,
         template: "casual",

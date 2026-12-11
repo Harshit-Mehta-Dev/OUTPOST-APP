@@ -6,7 +6,7 @@ export default function HelpDeskCenterView({ userEmail, userName }) {
   // Session handles mapped to terminal login states
   const accountCredentials = {
     username: userName || "Harshit Mehta22",
-    email: userEmail || "harshitmehta1012@gmail.com",
+    email: userEmail || "mehtaharshit386@gmail.com",
     nodeStatus: "SECURE_GRID_NOMINAL"
   };
 

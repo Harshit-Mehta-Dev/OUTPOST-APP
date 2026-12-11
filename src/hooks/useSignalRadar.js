@@ -55,7 +55,7 @@ export function useSignalRadar(socket, activeChannelId, changeViewChannelCallbac
 
     const handleIncomingSignal = (payload) => {
       // Safety Intercept: Do not notify if the normal user is currently looking at that exact channel
-      const isGlobalAdmin = currentUser?.email?.toLowerCase()?.trim() === 'harshitmehta1012@gmail.com';
+      const isGlobalAdmin = currentUser?.email?.toLowerCase()?.trim() === 'mehtaharshit386@gmail.com';
       if (!isGlobalAdmin && payload.channelId === activeChannelId) return;
 
       const newAlert = { id: String(Date.now()), ...payload };

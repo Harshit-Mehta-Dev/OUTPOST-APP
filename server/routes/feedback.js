@@ -25,7 +25,7 @@ router.post('/', async (req, res) => {
     
     // Emit real-time event to developers
     if (req.io) {
-      req.io.to('harshitmehta1012@gmail.com').emit('new_feedback', newFeedback);
+      req.io.to('mehtaharshit386@gmail.com').emit('new_feedback', newFeedback);
     }
     
     res.status(201).json(newFeedback);
