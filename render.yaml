@@ -15,11 +15,17 @@ services:
         value: "5000"
       - key: MONGODB_URI
         sync: false
+      - key: SUPABASE_URL
+        value: https://idivdegwxgwudgxcuaso.supabase.co
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: DEVELOPER_EMAILS
         value: harshitmehta1012@gmail.com
       - key: ADMIN_EMAILS
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
         sync: false
       - key: SCOUT_VAULT_PASSCODE
         generateValue: true
