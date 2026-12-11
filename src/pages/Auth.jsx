@@ -61,6 +61,38 @@ const Auth = () => {
       // Always clean up the oauth flag
       localStorage.removeItem('oauth_in_progress');
 
+      // Staff OAuth must pass the API allowlist before any dashboard redirect.
+      if (sessionStorage.getItem('outpost_staff_oauth_pending') === 'true') {
+        let cancelled = false;
+        const verifyStaffOAuth = async () => {
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) throw new Error('Google did not return an active session.');
+            const coreApi = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
+            const response = await fetch(`${coreApi}/api/admin/access`, {
+              headers: { Authorization: `Bearer ${session.access_token}` },
+              cache: 'no-store',
+            });
+            const access = await response.json().catch(() => ({}));
+            if (!response.ok || !['admin', 'developer'].includes(access.role)) {
+              throw new Error('This Google account is not enabled for staff access. Ask an administrator to add its exact email to the server allowlist.');
+            }
+            if (cancelled) return;
+            sessionStorage.removeItem('outpost_staff_oauth_pending');
+          } catch (staffError) {
+            if (cancelled) return;
+            sessionStorage.removeItem('outpost_staff_oauth_pending');
+            await supabase.auth.signOut();
+            localStorage.removeItem('outpost_token');
+            localStorage.removeItem('outpost_user');
+            setIsLoading(false);
+            navigate('/staff-login', { replace: true, state: { staffError: staffError.message || 'Staff access could not be verified.' } });
+          }
+        };
+        verifyStaffOAuth();
+        return () => { cancelled = true; };
+      }
+
       // Always save/refresh the token from Supabase — covers Google OAuth AND email/password logins.
       // Without this, the socket in Basecamp gets null token and disconnects.
       supabase.auth.getSession().then(({ data: { session } }) => {

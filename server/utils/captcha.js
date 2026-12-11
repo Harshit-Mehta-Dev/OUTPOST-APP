@@ -42,4 +42,31 @@ async function verifyCaptcha(req) {
   return false;
 }
 
-module.exports = { verifyCaptcha };
+async function verifyTurnstileToken(token, expectedAction, requestOrigin) {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret || typeof token !== 'string' || token.length < 1 || token.length > 2048) return false;
+
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret, response: token }).toString(),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    if (!result.success || (expectedAction && result.action !== expectedAction)) return false;
+
+    const hostnames = String(process.env.TURNSTILE_ALLOWED_HOSTNAMES || '').split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
+    let originHostname = '';
+    try { originHostname = new URL(requestOrigin).hostname.toLowerCase(); } catch {}
+    const allowedHostnames = hostnames.length ? hostnames : [originHostname].filter(Boolean);
+    if (process.env.NODE_ENV === 'production' && !allowedHostnames.length) return false;
+    return !allowedHostnames.length || allowedHostnames.includes(String(result.hostname || '').toLowerCase());
+  } catch (err) {
+    console.error('Turnstile verification error:', err.message);
+    return false;
+  }
+}
+
+module.exports = { verifyCaptcha, verifyTurnstileToken };

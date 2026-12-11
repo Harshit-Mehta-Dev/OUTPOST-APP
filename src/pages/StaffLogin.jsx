@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useCallback, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { Turnstile } from '@marsidev/react-turnstile';
@@ -13,13 +13,68 @@ const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '0x4AAAAAA
 export default function StaffLogin() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaKey, setCaptchaKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(location.state?.staffError || '');
   const [busy, setBusy] = useState(false);
+
+  const verifyStaffAccess = useCallback(async (session, user) => {
+    if (!session?.access_token) throw new Error('No active sign-in session was returned.');
+    const response = await fetch(`${CORE_API}/api/admin/access`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+      cache: 'no-store',
+    });
+    const access = await response.json().catch(() => ({}));
+    if (!response.ok || !['admin', 'developer'].includes(access.role)) {
+      await supabase.auth.signOut();
+      throw new Error('This Google account is not enabled for staff access. Ask an administrator to add its exact email to the server allowlist.');
+    }
+
+    localStorage.setItem('outpost_token', session.access_token);
+    localStorage.setItem('outpost_user', JSON.stringify({
+      id: user.id,
+      email: user.email,
+      username: user.user_metadata?.username || user.user_metadata?.name || user.email,
+    }));
+    navigate('/app', { replace: true });
+  }, [navigate]);
+
+  const handleGoogleSignIn = async () => {
+    if (busy) return;
+    setError('');
+    if (!captchaToken) {
+      setError('Complete the security check before continuing with Google.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const challenge = await fetch(`${CORE_API}/api/admin/verify-captcha`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turnstileToken: captchaToken }),
+      });
+      if (!challenge.ok) throw new Error('Security verification failed. Complete the check again.');
+
+      sessionStorage.setItem('outpost_staff_oauth_pending', 'true');
+      localStorage.setItem('oauth_in_progress', 'true');
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/auth` },
+      });
+      if (oauthError) throw oauthError;
+    } catch (err) {
+      sessionStorage.removeItem('outpost_staff_oauth_pending');
+      localStorage.removeItem('oauth_in_progress');
+      setError(err?.message || 'Google staff sign-in could not be started.');
+      setCaptchaToken('');
+      setCaptchaKey((current) => current + 1);
+      setBusy(false);
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -42,26 +97,13 @@ export default function StaffLogin() {
       authenticatedThisAttempt = Boolean(data?.session?.access_token);
       if (!data?.session?.access_token) throw new Error('Sign-in needs to be completed before staff access can be checked.');
 
-      const accessResponse = await fetch(`${CORE_API}/api/admin/access`, {
-        headers: { Authorization: `Bearer ${data.session.access_token}` },
-        cache: 'no-store',
-      });
-      const access = await accessResponse.json().catch(() => ({}));
-      if (!accessResponse.ok || !['admin', 'developer'].includes(access.role)) {
-        await supabase.auth.signOut();
-        throw new Error('This account is not enabled for staff access.');
-      }
-
-      localStorage.setItem('outpost_token', data.session.access_token);
-      localStorage.setItem('outpost_user', JSON.stringify({
-        id: data.user.id,
-        email: data.user.email,
-        username: data.user.user_metadata?.username || data.user.user_metadata?.name || data.user.email,
-      }));
-      navigate('/app', { replace: true });
+      await verifyStaffAccess(data.session, data.user);
     } catch (err) {
       if (authenticatedThisAttempt) await supabase.auth.signOut().catch(() => {});
-      setError(err?.message || 'Staff sign-in failed. Please try again.');
+      const authMessage = err?.message === 'Invalid login credentials'
+        ? 'Invalid email or password. If this account uses Google sign-in, choose Continue with Google.'
+        : err?.message;
+      setError(authMessage || 'Staff sign-in failed. Please try again.');
       setCaptchaToken('');
       setCaptchaKey((current) => current + 1);
     } finally {
@@ -112,6 +154,17 @@ export default function StaffLogin() {
             {busy ? 'Verifying access…' : 'Continue securely'}
           </button>
         </form>
+
+        <div className="staff-auth-or"><span>OR</span></div>
+        <button type="button" className="btn-social staff-google-button" onClick={handleGoogleSignIn} disabled={busy || !captchaToken}>
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.73.43 3.45 1.18 4.93l3.66-2.84z" />
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+          </svg>
+          Continue with Google
+        </button>
 
         <Link className="staff-auth-back" to="/auth"><ArrowLeft size={15} /> Back to regular sign in</Link>
       </motion.section>

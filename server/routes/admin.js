@@ -1,10 +1,20 @@
 const express = require('express');
 const router = express.Router();
+const rateLimit = require('express-rate-limit');
 const User = require('../models/User');
 const Campsite = require('../models/Campsite');
 const Message = require('../models/Message');
 const requireAuth = require('../middleware/verifiedSupabaseAuth');
 const requireAdmin = require('../middleware/adminAuth');
+const { verifyTurnstileToken } = require('../utils/captcha');
+
+const staffCaptchaLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
+
+router.post('/verify-captcha', staffCaptchaLimiter, async (req, res) => {
+  const verified = await verifyTurnstileToken(req.body?.turnstileToken, 'staff_login', req.get('origin'));
+  if (!verified) return res.status(403).json({ error: 'Security verification failed. Please try again.' });
+  return res.json({ verified: true });
+});
 
 // All routes in this file require Auth + Admin privileges
 router.use(requireAuth);

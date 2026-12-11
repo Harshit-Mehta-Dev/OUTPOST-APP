@@ -257,6 +257,11 @@
 .staff-auth-error { color: #ff8585; text-align: center; font-size: .88rem; }
 .staff-auth-submit { width: 100%; margin-top: 0; }
 .staff-auth-submit:disabled { cursor: not-allowed; opacity: .58; transform: none; box-shadow: none; }
+.staff-auth-or { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: var(--text-secondary); font-size: .78rem; }
+.staff-auth-or::before, .staff-auth-or::after { content: ''; height: 1px; flex: 1; background: var(--border-glass); }
+.staff-google-button { width: 100%; min-height: 48px; color: var(--text-primary); background: rgba(255,255,255,.035); }
+.staff-google-button:disabled { cursor: not-allowed; opacity: .55; }
+.staff-google-button:hover:not(:disabled) { background: rgba(255,255,255,.09); transform: translateY(-1px); }
 .staff-auth-back { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 25px; color: var(--text-secondary); font-size: .86rem; }
 .staff-auth-back:hover { color: var(--text-primary); }
 

@@ -17,6 +17,10 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: DEVELOPER_EMAILS
+        value: harshitmehta1012@gmail.com
+      - key: ADMIN_EMAILS
+        sync: false
       - key: SCOUT_VAULT_PASSCODE
         generateValue: true
 
