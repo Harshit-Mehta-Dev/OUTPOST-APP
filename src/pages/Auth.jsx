@@ -66,8 +66,17 @@ const Auth = () => {
         let cancelled = false;
         const verifyStaffOAuth = async () => {
           try {
-            const { data: { session } } = await supabase.auth.getSession();
+            const { data: { session: storedSession } } = await supabase.auth.getSession();
+            let session = storedSession;
             if (!session?.access_token) throw new Error('Google did not return an active session.');
+            if (session.access_token.split('.').length !== 3) {
+              const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+              if (refreshError) throw new Error('Google sign-in returned an invalid session token. Sign out of Outpost, then choose your developer Google account again.');
+              session = refreshed.session;
+              if (!session?.access_token || session.access_token.split('.').length !== 3) {
+                throw new Error('Google sign-in is still returning an invalid session token. Sign out of Outpost and try Google sign-in again.');
+              }
+            }
             const coreApi = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
             const response = await fetch(`${coreApi}/api/admin/access`, {
               headers: { Authorization: `Bearer ${session.access_token}` },
