@@ -68,12 +68,13 @@ const Auth = () => {
           try {
             const { data: { session } } = await supabase.auth.getSession();
             if (!session?.access_token) throw new Error('Google sign-in did not return an active session. Please sign in again.');
-            if (session.access_token.split('.').length !== 3) {
+            const accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
+            if (accessToken.split('.').length !== 3) {
               throw new Error('Google sign-in did not return a valid Outpost session. Sign out and try again.');
             }
             const coreApi = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
             const response = await fetch(`${coreApi}/api/admin/access`, {
-              headers: { Authorization: `Bearer ${session.access_token}` },
+              headers: { Authorization: `Bearer ${accessToken}` },
               cache: 'no-store',
             });
             const access = await response.json().catch(() => ({}));
@@ -85,6 +86,7 @@ const Auth = () => {
             }
             if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');
+            localStorage.setItem('outpost_token', accessToken);
           } catch (staffError) {
             if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');

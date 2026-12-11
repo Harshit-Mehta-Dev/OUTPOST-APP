@@ -2,11 +2,16 @@ const supabase = require('../supabaseClient');
 
 async function requireVerifiedSupabaseAuth(req, res, next) {
   const authorization = req.headers.authorization || '';
-  const token = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  const token = authorization.replace(/^(?:Bearer\s+)+/i, '').trim();
   if (!token) return res.status(401).json({ error: 'Please sign in again to continue.' });
   if (!supabase) {
     console.error('[Staff auth] Supabase server credentials are not configured.');
     return res.status(503).json({ error: 'Staff sign-in is temporarily unavailable. Please try again later.' });
+  }
+
+  if (token.split('.').length !== 3) {
+    console.warn(`[Staff auth] Invalid access-token format received: segments=${token.split('.').length}, length=${token.length}`);
+    return res.status(401).json({ error: 'Outpost could not verify this sign-in session. Please sign out and try again.' });
   }
 
   // The JWT issuer is public metadata. Comparing it with the configured project

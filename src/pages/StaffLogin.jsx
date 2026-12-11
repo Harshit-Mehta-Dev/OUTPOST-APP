@@ -24,8 +24,10 @@ export default function StaffLogin() {
 
   const verifyStaffAccess = useCallback(async (session, user) => {
     if (!session?.access_token) throw new Error('No active sign-in session was returned.');
+    const accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
+    if (accessToken.split('.').length !== 3) throw new Error('Outpost could not verify this sign-in session. Please sign out and try again.');
     const response = await fetch(`${CORE_API}/api/admin/access`, {
-      headers: { Authorization: `Bearer ${session.access_token}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
       cache: 'no-store',
     });
     const access = await response.json().catch(() => ({}));
@@ -37,7 +39,7 @@ export default function StaffLogin() {
       throw new Error('Staff sign-in could not verify your session. Please sign out and try again.');
     }
 
-    localStorage.setItem('outpost_token', session.access_token);
+    localStorage.setItem('outpost_token', accessToken);
     localStorage.setItem('outpost_user', JSON.stringify({
       id: user.id,
       email: user.email,
