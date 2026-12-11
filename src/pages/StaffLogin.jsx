@@ -24,15 +24,23 @@ export default function StaffLogin() {
 
   const verifyStaffAccess = useCallback(async (session, user) => {
     if (!session?.access_token) throw new Error('No active sign-in session was returned.');
-    const accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
+    let accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
     if (accessToken.split('.').length !== 3) throw new Error('Outpost could not verify this sign-in session. Please sign out and try again.');
-    const response = await fetch(`${CORE_API}/api/admin/access`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
+    const checkStaffAccess = (token) => fetch(`${CORE_API}/api/admin/access`, {
+      headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
+    let response = await checkStaffAccess(accessToken);
+    if (response.status === 401 && session.refresh_token) {
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession({ refresh_token: session.refresh_token });
+      const refreshedToken = refreshed?.session?.access_token;
+      if (!refreshError && refreshedToken && refreshedToken.split('.').length === 3) {
+        accessToken = refreshedToken;
+        response = await checkStaffAccess(accessToken);
+      }
+    }
     const access = await response.json().catch(() => ({}));
     if (!response.ok || !['admin', 'developer'].includes(access.role)) {
-      await supabase.auth.signOut();
       if (response.status === 403) {
         throw new Error(`Google verified ${user?.email || 'your account'}, but that exact email is not enabled for staff access. The server checks its ADMIN_EMAILS and DEVELOPER_EMAILS settings.`);
       }
@@ -99,7 +107,6 @@ export default function StaffLogin() {
     }
 
     setBusy(true);
-    let authenticatedThisAttempt = false;
     try {
       const { data, error: authError } = await signIn({
         email: email.trim().toLowerCase(),
@@ -107,12 +114,10 @@ export default function StaffLogin() {
         options: { captchaToken },
       });
       if (authError) throw authError;
-      authenticatedThisAttempt = Boolean(data?.session?.access_token);
       if (!data?.session?.access_token) throw new Error('Sign-in needs to be completed before staff access can be checked.');
 
       await verifyStaffAccess(data.session, data.user);
     } catch (err) {
-      if (authenticatedThisAttempt) await supabase.auth.signOut().catch(() => {});
       const authMessage = err?.message === 'Invalid login credentials'
         ? 'That email and password do not match a Supabase password account. If you normally use your Google account, choose Continue with Google; staff access is then checked separately.'
         : err?.message;

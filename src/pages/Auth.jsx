@@ -68,15 +68,24 @@ const Auth = () => {
           try {
             const { data: { session } } = await supabase.auth.getSession();
             if (!session?.access_token) throw new Error('Google sign-in did not return an active session. Please sign in again.');
-            const accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
+            let accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
             if (accessToken.split('.').length !== 3) {
               throw new Error('Google sign-in did not return a valid Outpost session. Sign out and try again.');
             }
             const coreApi = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
-            const response = await fetch(`${coreApi}/api/admin/access`, {
-              headers: { Authorization: `Bearer ${accessToken}` },
+            const checkStaffAccess = (token) => fetch(`${coreApi}/api/admin/access`, {
+              headers: { Authorization: `Bearer ${token}` },
               cache: 'no-store',
             });
+            let response = await checkStaffAccess(accessToken);
+            if (response.status === 401 && session.refresh_token) {
+              const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession({ refresh_token: session.refresh_token });
+              const refreshedToken = refreshed?.session?.access_token;
+              if (!refreshError && refreshedToken && refreshedToken.split('.').length === 3) {
+                accessToken = refreshedToken;
+                response = await checkStaffAccess(accessToken);
+              }
+            }
             const access = await response.json().catch(() => ({}));
             if (!response.ok || !['admin', 'developer'].includes(access.role)) {
               if (response.status === 403) {
@@ -87,12 +96,16 @@ const Auth = () => {
             if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');
             localStorage.setItem('outpost_token', accessToken);
+            localStorage.setItem('outpost_user', JSON.stringify({
+              id: supabaseUser.id,
+              email: supabaseUser.email,
+              username: supabaseUser.user_metadata?.username || supabaseUser.user_metadata?.name || supabaseUser.user_metadata?.full_name || supabaseUser.email,
+            }));
+            setIsLoading(false);
+            navigate('/app', { replace: true });
           } catch (staffError) {
             if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');
-            await supabase.auth.signOut();
-            localStorage.removeItem('outpost_token');
-            localStorage.removeItem('outpost_user');
             setIsLoading(false);
             navigate('/staff-login', { replace: true, state: { staffError: staffError.message || 'Staff access could not be verified.' } });
           }
