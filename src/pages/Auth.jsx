@@ -66,15 +66,8 @@ const Auth = () => {
         let cancelled = false;
         const verifyStaffOAuth = async () => {
           try {
-            const { data: { session: storedSession } } = await supabase.auth.getSession();
-            if (!storedSession?.refresh_token) throw new Error('Google sign-in did not return an active session. Please sign in again.');
-            // Always exchange the callback's stored session for a fresh access token
-            // before asking the API to authorize staff access.
-            const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
-            if (refreshError || !refreshed.session?.access_token) {
-              throw new Error('Google sign-in could not refresh your Outpost session. Sign out and try again.');
-            }
-            const session = refreshed.session;
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) throw new Error('Google sign-in did not return an active session. Please sign in again.');
             if (session.access_token.split('.').length !== 3) {
               throw new Error('Google sign-in did not return a valid Outpost session. Sign out and try again.');
             }

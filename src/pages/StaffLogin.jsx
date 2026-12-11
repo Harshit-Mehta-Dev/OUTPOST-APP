@@ -55,6 +55,14 @@ export default function StaffLogin() {
     }
     setBusy(true);
     try {
+      // Reuse an existing normal Google login when present; staff authorization
+      // is still decided only by the server-side allowlist check.
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (currentSession?.access_token) {
+        await verifyStaffAccess(currentSession, currentSession.user);
+        return;
+      }
+
       const challenge = await fetch(`${CORE_API}/api/admin/verify-captcha`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
