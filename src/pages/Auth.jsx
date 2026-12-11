@@ -54,23 +54,36 @@ const Auth = () => {
   });
 
   const [isLoading, setIsLoading] = useState(isSessionResolving);
+  const staffOAuthRun = useRef(false);
 
   useEffect(() => {
     let timeout;
     if (supabaseUser) {
       // Always clean up the oauth flag
       localStorage.removeItem('oauth_in_progress');
+      // A staff callback owns its result. Do not let the ordinary-user
+      // redirect run after either success or a staff-check failure.
+      if (staffOAuthRun.current) return;
 
       // Staff OAuth must pass the API allowlist before any dashboard redirect.
       if (sessionStorage.getItem('outpost_staff_oauth_pending') === 'true') {
-        let cancelled = false;
+        if (staffOAuthRun.current) return;
+        staffOAuthRun.current = true;
         const verifyStaffOAuth = async () => {
           try {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.access_token) throw new Error('Google sign-in did not return an active session. Please sign in again.');
+            let session;
+            // The auth state listener can publish the user just before the
+            // persisted session becomes readable. Briefly retry that read.
+            for (let attempt = 0; attempt < 5; attempt += 1) {
+              const result = await supabase.auth.getSession();
+              session = result.data?.session;
+              if (session?.access_token) break;
+              await new Promise((resolve) => setTimeout(resolve, 200));
+            }
+            if (!session?.access_token) throw new Error('Sign-in failed. Please try again.');
             let accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
             if (accessToken.split('.').length !== 3) {
-              throw new Error('Google sign-in did not return a valid Outpost session. Sign out and try again.');
+              throw new Error('Sign-in failed. Please try again.');
             }
             const coreApi = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
             const checkStaffAccess = (token) => fetch(`${coreApi}/api/admin/access`, {
@@ -88,12 +101,9 @@ const Auth = () => {
             }
             const access = await response.json().catch(() => ({}));
             if (!response.ok || !['admin', 'developer'].includes(access.role)) {
-              if (response.status === 403) {
-                throw new Error('Your account is not authorized for staff access. Contact the system administrator.');
-              }
-              throw new Error('Google sign-in succeeded, but Outpost could not verify your session. Please sign out and try again.');
+              if (response.status === 403) throw new Error('Sign-in failed. Please retry or confirm staff access.');
+              throw new Error('Sign-in failed. Please try again.');
             }
-            if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');
             localStorage.setItem('outpost_token', accessToken);
             localStorage.setItem('outpost_user', JSON.stringify({
@@ -102,16 +112,19 @@ const Auth = () => {
               username: supabaseUser.user_metadata?.username || supabaseUser.user_metadata?.name || supabaseUser.user_metadata?.full_name || supabaseUser.email,
             }));
             setIsLoading(false);
-            navigate('/app', { replace: true });
+            navigate('/app', { replace: true, state: { staffSignInSuccess: true } });
           } catch (staffError) {
-            if (cancelled) return;
             sessionStorage.removeItem('outpost_staff_oauth_pending');
+            localStorage.removeItem('oauth_in_progress');
             setIsLoading(false);
-            navigate('/staff-login', { replace: true, state: { staffError: staffError.message || 'Staff access could not be verified.' } });
+            const safeMessage = staffError.message === 'Sign-in failed. Please retry or confirm staff access.'
+              ? staffError.message
+              : 'Sign-in failed. Please try again.';
+            navigate('/staff-login', { replace: true, state: { staffError: safeMessage } });
           }
         };
         verifyStaffOAuth();
-        return () => { cancelled = true; };
+        return () => {};
       }
 
       // Always save/refresh the token from Supabase — covers Google OAuth AND email/password logins.
@@ -150,17 +163,32 @@ const Auth = () => {
         }));
       });
 
+      if (sessionStorage.getItem('outpost_staff_oauth_pending') === 'true') return;
       timeout = setTimeout(() => {
         navigate('/app');
       }, 1500);
     } else {
+      const staffOAuthPending = sessionStorage.getItem('outpost_staff_oauth_pending') === 'true';
+      const oauthReturnedWithError = new URLSearchParams(window.location.search).has('error')
+        || new URLSearchParams(window.location.hash.replace(/^#/, '')).has('error');
+      if (staffOAuthPending && oauthReturnedWithError) {
+        sessionStorage.removeItem('outpost_staff_oauth_pending');
+        localStorage.removeItem('oauth_in_progress');
+        setIsLoading(false);
+        navigate('/staff-login', { replace: true, state: { staffError: 'Sign-in failed. Please try again.' } });
+        return;
+      }
       // If we are showing loading screen due to oauth flag, but session is null,
       // wait 3 seconds to see if it resolves. If not, reset it so they aren't stuck.
       if (isLoading) {
         timeout = setTimeout(() => {
           localStorage.removeItem('oauth_in_progress');
+          if (sessionStorage.getItem('outpost_staff_oauth_pending') === 'true') {
+            sessionStorage.removeItem('outpost_staff_oauth_pending');
+            navigate('/staff-login', { replace: true, state: { staffError: 'Sign-in failed. Please try again.' } });
+          }
           setIsLoading(false);
-        }, 3000);
+        }, 8000);
       }
     }
 
@@ -378,6 +406,9 @@ const IconBackground = () => {
 };
 
   if (isLoading) {
+    if (sessionStorage.getItem('outpost_staff_oauth_pending') === 'true') {
+      return <div className="staff-oauth-progress" role="status" aria-live="polite"><span className="staff-oauth-spinner" />Signing you in securely…</div>;
+    }
     return <LoadingScreen />;
   }
 

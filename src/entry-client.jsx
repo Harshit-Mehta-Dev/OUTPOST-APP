@@ -31,10 +31,14 @@ window.fetch = async (...args) => {
   let [resource, config] = args;
   if (typeof resource === 'string' && resource.includes('/api/')) {
     config = config || {};
-    config.headers = {
-      ...config.headers,
-      'Authorization': `Bearer ${localStorage.getItem('outpost_token')}`
-    };
+    const headers = new Headers(config.headers || {});
+    // Keep credentials explicitly supplied by auth flows (notably the fresh
+    // Supabase staff token). Only attach the cached app token when absent.
+    if (!headers.has('Authorization')) {
+      const cachedToken = localStorage.getItem('outpost_token');
+      if (cachedToken) headers.set('Authorization', `Bearer ${cachedToken}`);
+    }
+    config.headers = headers;
   }
   return originalFetch(resource, config);
 };

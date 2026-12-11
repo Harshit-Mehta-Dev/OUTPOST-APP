@@ -304,6 +304,29 @@
 .staff-auth-back { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 25px; color: var(--text-secondary); font-size: .86rem; }
 .staff-auth-back:hover { color: var(--text-primary); }
 
+.staff-oauth-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: var(--text-primary, #f5f3ef);
+  background: radial-gradient(ellipse at center, rgba(79, 70, 229, .16), transparent 52%), #0d0d10;
+  font: 500 1rem/1.5 system-ui, sans-serif;
+}
+.staff-oauth-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid rgba(255, 255, 255, .18);
+  border-top-color: #5b4bea;
+  border-radius: 50%;
+  animation: staff-oauth-spin .8s linear infinite;
+}
+@keyframes staff-oauth-spin { to { transform: rotate(360deg); } }
+
 @media (max-width: 760px) {
   .staff-auth-card { grid-template-columns: 1fr; gap: 28px; max-width: 540px; }
   .staff-auth-intro { padding: 0 0 24px; border-right: 0; border-bottom: 1px solid var(--border-glass); }
@@ -319,4 +342,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .staff-auth-page::before, .staff-auth-page::after { animation: none; }
+  .staff-oauth-spinner { animation-duration: 2s; }
 }

@@ -19,13 +19,17 @@ export default function StaffLogin() {
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaKey, setCaptchaKey] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(location.state?.staffError || '');
+  const [error, setError] = useState(() => {
+    const message = location.state?.staffError;
+    if (!message) return '';
+    return String(message).includes('succeeded') ? 'Sign-in failed. Please try again.' : message;
+  });
   const [busy, setBusy] = useState(false);
 
   const verifyStaffAccess = useCallback(async (session, user) => {
     if (!session?.access_token) throw new Error('No active sign-in session was returned.');
     let accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
-    if (accessToken.split('.').length !== 3) throw new Error('Outpost could not verify this sign-in session. Please sign out and try again.');
+    if (accessToken.split('.').length !== 3) throw new Error('Sign-in failed. Please try again.');
     const checkStaffAccess = (token) => fetch(`${CORE_API}/api/admin/access`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
@@ -41,10 +45,8 @@ export default function StaffLogin() {
     }
     const access = await response.json().catch(() => ({}));
     if (!response.ok || !['admin', 'developer'].includes(access.role)) {
-      if (response.status === 403) {
-        throw new Error('Your account is not authorized for staff access. Contact the system administrator.');
-      }
-      throw new Error('Staff sign-in could not verify your session. Please sign out and try again.');
+      if (response.status === 403) throw new Error('Sign-in failed. Please retry or confirm staff access.');
+      throw new Error('Sign-in failed. Please try again.');
     }
 
     localStorage.setItem('outpost_token', accessToken);
@@ -90,7 +92,9 @@ export default function StaffLogin() {
     } catch (err) {
       sessionStorage.removeItem('outpost_staff_oauth_pending');
       localStorage.removeItem('oauth_in_progress');
-      setError(err?.message || 'Google staff sign-in could not be started.');
+      setError(err?.message === 'Security verification failed. Complete the check again.'
+        ? err.message
+        : 'Sign-in failed. Please try again.');
       setCaptchaToken('');
       setCaptchaKey((current) => current + 1);
       setBusy(false);
@@ -118,10 +122,11 @@ export default function StaffLogin() {
 
       await verifyStaffAccess(data.session, data.user);
     } catch (err) {
-      const authMessage = err?.message === 'Invalid login credentials'
-        ? 'That email and password do not match a Supabase password account. If you normally use your Google account, choose Continue with Google; staff access is then checked separately.'
-        : err?.message;
-      setError(authMessage || 'Staff sign-in failed. Please try again.');
+      setError(err?.message === 'Invalid login credentials'
+        ? 'Sign-in failed. Check your credentials or choose Continue with Google.'
+        : err?.message === 'Sign-in failed. Please retry or confirm staff access.'
+          ? err.message
+          : 'Sign-in failed. Please try again.');
       setCaptchaToken('');
       setCaptchaKey((current) => current + 1);
     } finally {
