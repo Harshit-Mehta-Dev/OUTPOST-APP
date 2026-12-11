@@ -56,10 +56,19 @@ const Header = ({ isDarkMode, toggleTheme }) => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [mobileMenuOpen]);
+
   return (
     <header className={`header ${isScrolled ? 'scrolled glass-panel' : ''}`}>
       <div className="container header-content">
-        <div className="logo-container" onClick={handleLogoClick}>
+        <button type="button" className="logo-container" onClick={handleLogoClick} aria-label="Go to Outpost home">
           <motion.img 
             src={logoUrl} 
             alt="Outpost Logo" 
@@ -77,9 +86,9 @@ const Header = ({ isDarkMode, toggleTheme }) => {
             OUTPOST
             <span style={{ fontSize: '16px', padding: '2px 6px', background: '#ff3c00', color: '#ffffff', WebkitTextFillColor: '#ffffff', borderRadius: '4px', fontWeight: 'bold', alignSelf: 'center', fontFamily: 'Arial, sans-serif', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>β</span>
           </motion.span>
-        </div>
+        </button>
 
-        <nav className={`nav-links ${mobileMenuOpen ? 'active glass-panel' : ''}`}>
+        <nav id="primary-navigation" className={`nav-links ${mobileMenuOpen ? 'active glass-panel' : ''}`} aria-label="Main navigation">
           <a href="/#features" onClick={(e) => handleNavClick(e, '/#features')}>Features</a>
           <a href="/#community" onClick={(e) => handleNavClick(e, '/#community')}>Community</a>
           <a href="/#about" onClick={(e) => handleNavClick(e, '/#about')}>About</a>
@@ -87,7 +96,7 @@ const Header = ({ isDarkMode, toggleTheme }) => {
           <a href="/#helpdesk" onClick={(e) => handleNavClick(e, '/#helpdesk')}>Help Desk</a>
           <a href="/#feedback" onClick={(e) => handleNavClick(e, '/#feedback')}>Feedback</a>
           <div className="nav-actions-mobile">
-            <button className="theme-toggle" onClick={(e) => toggleTheme(e)}>
+            <button className="theme-toggle" aria-label={isDarkMode ? 'Switch to light theme' : 'Switch to dark theme'} onClick={(e) => toggleTheme(e)}>
               {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
             </button>
             <button className="btn-secondary" onClick={() => { setMobileMenuOpen(false); navigate('/auth'); }}>
@@ -97,7 +106,7 @@ const Header = ({ isDarkMode, toggleTheme }) => {
         </nav>
 
         <div className="nav-actions-desktop" style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <button className="theme-toggle" onClick={(e) => toggleTheme(e)} style={{ display: 'flex', alignItems: 'center', padding: '0 12px', color: 'var(--text-primary)' }}>
+          <button className="theme-toggle" aria-label={isDarkMode ? 'Switch to light theme' : 'Switch to dark theme'} onClick={(e) => toggleTheme(e)} style={{ display: 'flex', alignItems: 'center', padding: '0 12px', color: 'var(--text-primary)' }}>
             {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
           <button className="btn-secondary" onClick={() => navigate('/auth')}>
@@ -105,9 +114,13 @@ const Header = ({ isDarkMode, toggleTheme }) => {
           </button>
         </div>
 
-        <button 
+        <button
+          type="button"
           className="mobile-toggle" 
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-controls="primary-navigation"
+          aria-expanded={mobileMenuOpen}
         >
           {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>

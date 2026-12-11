@@ -169,3 +169,21 @@
     will-change: auto;
   }
 }
+
+@media (max-width: 768px) {
+  .lp-portal { height: 165svh; }
+  .lp-portal-stage { height: 100svh; }
+  .lp-portal-img { padding: 14vh 3vw; }
+  .lp-portal-title {
+    max-width: calc(100vw - 28px);
+    font-size: clamp(2.25rem, 12vw, 5rem);
+    white-space: nowrap;
+  }
+  .lp-portal-meta { left: 14px; right: 14px; }
+  .lp-label { font-size: 9px; letter-spacing: .1em; }
+}
+
+@media (max-width: 420px) {
+  .lp-portal-title { font-size: clamp(2rem, 11vw, 3.25rem); }
+  .lp-label { font-size: 8px; }
+}

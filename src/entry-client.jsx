@@ -6,6 +6,7 @@ import './index.css'
 import { ThemeProvider } from './context/ThemeContext.jsx'
 import { ErrorBoundary } from './ErrorBoundary.jsx'
 import App from './App.jsx'
+import './mobile.css'
 
 const CLIENT_ID = "724286936097-natg9ao2lo3sg4budtu77dqae531b02l.apps.googleusercontent.com";
 

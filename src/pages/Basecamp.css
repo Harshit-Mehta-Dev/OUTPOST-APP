@@ -2091,4 +2091,87 @@
   .censorship-status-reason { display: none; }
 }
 
+/* Final phone layout refinements; tablet and desktop layouts are unchanged. */
+@media (max-width: 768px) {
+  .outpost-app-wrapper {
+    height: var(--visual-height, var(--app-height, 100dvh));
+    min-height: 0;
+    padding-top: var(--sat, 0px);
+  }
+
+  .outpost-top-bar {
+    height: 54px;
+    min-height: 54px;
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  .top-bar-left { min-width: 0; flex: 0 1 45%; }
+  .top-bar-left .menu-toggle-btn { flex: 0 0 44px; width: 44px; height: 44px; }
+  .top-bar-left .active-camp-name { max-width: min(32vw, 150px); }
+  .top-bar-right {
+    flex: 0 1 auto;
+    max-width: 55vw;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .top-bar-right::-webkit-scrollbar { display: none; }
+  .top-bar-right .icon-btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 8px; }
+  .dev-menu-items { position: fixed !important; top: calc(54px + var(--sat, 0px)); right: 8px; }
+
+  .chat-view { min-width: 0; min-height: 0; overflow: hidden; }
+  .chat-messages {
+    min-height: 0;
+    overscroll-behavior-y: contain;
+    scroll-padding-bottom: 24px;
+  }
+  .chat-input-wrapper {
+    padding: 8px 10px calc(66px + var(--sab, 0px)) !important;
+  }
+  .keyboard-visible .chat-input-wrapper {
+    padding-bottom: max(8px, var(--sab, 0px)) !important;
+  }
+  .chat-input-container { min-height: 50px; }
+  .chat-attach-btn,
+  .chat-send-btn,
+  .chat-stt-mic-btn { min-width: 44px; min-height: 44px; }
+
+  .mobile-drawer-overlay { align-items: stretch; }
+  .mobile-drawer-content { border-radius: 0 18px 18px 0; }
+  .mobile-drawer-content .campsite-sidebar { flex: 0 0 56px; width: 56px; }
+  .mobile-drawer-content .expedition-sidebar { flex: 1 1 auto; width: auto; min-width: 0; }
+  .mobile-drawer-content :focus-visible { outline-offset: -2px; }
+
+  .message-action-btn,
+  .message-reaction-btn,
+  .message-more-btn,
+  .chat-header button,
+  .top-bar-right button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .message-content,
+  .message-text,
+  .message-author { overflow-wrap: anywhere; }
+  .chat-header { min-width: 0; }
+}
+
+@media (max-width: 390px) {
+  .top-bar-left { flex-basis: 42%; }
+  .top-bar-right { max-width: 57vw; }
+  .chat-messages { padding-inline: 8px; }
+  .mobile-drawer-content { width: min(94vw, 360px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campsite-item,
+  .expedition-item,
+  .dock-item,
+  .message-action-btn { transition-duration: 0.01ms !important; }
+}
+
 

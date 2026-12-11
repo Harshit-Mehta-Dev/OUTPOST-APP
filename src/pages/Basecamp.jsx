@@ -384,6 +384,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
   const [isCreateChannelModalOpen, setIsCreateChannelModalOpen] = useState(false);
   const [activeMobileTab, setActiveMobileTab] = useState('chat'); // Mobile Bottom Dock Tab
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false); // Mobile Sliding Drawer
+  const mobileDrawerRef = useRef(null);
   const [channelToDelete, setChannelToDelete] = useState(null);
   const [isAttachmentOpen, setIsAttachmentOpen] = useState(false);
   const [isScoutAiModalOpen, setIsScoutAiModalOpen] = useState(false);
@@ -391,6 +392,33 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
   const [messageToDelete, setMessageToDelete] = useState(null);
   const [levelUpData, setLevelUpData] = useState(null);
   const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    if (!isMobileDrawerOpen) return undefined;
+    const drawer = mobileDrawerRef.current;
+    const getFocusable = () => drawer?.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])') || [];
+    requestAnimationFrame(() => getFocusable()[0]?.focus());
+    const keepFocusInDrawer = (event) => {
+      if (event.key === 'Escape') {
+        setIsMobileDrawerOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = getFocusable();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', keepFocusInDrawer);
+    return () => document.removeEventListener('keydown', keepFocusInDrawer);
+  }, [isMobileDrawerOpen]);
 
   const handleCopyMessage = (msg) => {
     let textToCopy = "";
@@ -2508,7 +2536,10 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
             <button 
               className="icon-btn menu-toggle-btn mobile-only" 
               onClick={() => setIsMobileDrawerOpen(true)}
-              title="Toggle Mobile Sidebar"
+              title="Open camps and channels"
+              aria-label="Open camps and channels"
+              aria-expanded={isMobileDrawerOpen}
+              aria-controls="mobile-navigation-drawer"
             >
               <Menu size={20} style={{ color: 'var(--text-primary)' }} />
             </button>
@@ -3658,6 +3689,11 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
           >
             <motion.div 
               className="mobile-drawer-content"
+              id="mobile-navigation-drawer"
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Camps and channels navigation"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
@@ -3667,9 +3703,12 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
               {/* Clone of Campsite Sidebar */}
               <nav className="campsite-sidebar glass-panel-dark">
                 {campsites.map((camp) => (
-                  <div
+                  <button
+                    type="button"
                     key={camp.id}
                     className={`campsite-item ${activeCampsite?.id === camp.id ? 'active' : ''}`}
+                    aria-label={`Open ${camp.name}`}
+                    aria-current={activeCampsite?.id === camp.id ? 'page' : undefined}
                     onClick={() => {
                       handleCampsiteClick(camp.id);
                       setIsMobileDrawerOpen(false);
@@ -3677,13 +3716,14 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                     title={camp.name}
                   >
                     {camp.name.substring(0, 2).toUpperCase()}
-                  </div>
+                  </button>
                 ))}
                 <div className="campsite-separator"></div>
                 <button 
                   className="campsite-item add-button" 
                   onClick={() => { handleOpenCreateCampsite(); setIsMobileDrawerOpen(false); }}
                   title="Establish New Campsite"
+                  aria-label="Create a new campsite"
                 >
                   <Plus size={24} />
                 </button>
@@ -3692,6 +3732,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                   className="campsite-item" 
                   onClick={() => { setShowDiscover(true); setIsMobileDrawerOpen(false); }}
                   title="Discover Outposts"
+                  aria-label="Discover Outposts"
                   style={{ background: showDiscover ? 'rgba(255,255,255,0.1)' : 'transparent', border: '1px solid rgba(255,255,255,0.2)' }}
                 >
                   <Compass size={24} />
@@ -3705,14 +3746,19 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                     <img src={logoUrl} alt="Outpost Logo" />
                     <span className="font-malinton" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '1.25em', fontWeight: 'normal', letterSpacing: 'normal' }}>OUTPOST <span style={{ fontSize: '16px', padding: '2px 6px', background: '#ff3c00', color: '#ffffff', borderRadius: '4px', fontWeight: 'bold', fontFamily: 'Arial, sans-serif', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>β</span></span>
                   </div>
+                  <button type="button" className="icon-btn" onClick={() => setIsMobileDrawerOpen(false)} aria-label="Close camps and channels menu">
+                    <X size={18} />
+                  </button>
                 </div>
 
                 <div className="expedition-list">
                   <div className="expedition-category">EXPEDITIONS</div>
                   {expeditions.filter(e => e.type === 'text').map((channel) => (
-                    <div 
+                    <button
+                      type="button"
                       key={channel.id}
                       className={`expedition-item ${activeChannel === channel.id ? 'active' : ''}`}
+                      aria-current={activeChannel === channel.id ? 'page' : undefined}
                       onClick={() => {
                         setActiveChannel(channel.id);
                         setShowDiscover(false);
@@ -3723,7 +3769,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                         <Hash size={18} className="exp-icon" />
                         <span>{channel.name}</span>
                       </div>
-                    </div>
+                    </button>
                   ))}
 
                   <button 
@@ -3740,7 +3786,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
 
                 {/* User Controls Mobile */}
                 <div className="user-profile">
-                  <div className="user-info" onClick={() => { setIsProfileModalOpen(true); setIsMobileDrawerOpen(false); }}>
+                  <button type="button" className="user-info" aria-label="Open your profile" onClick={() => { setIsProfileModalOpen(true); setIsMobileDrawerOpen(false); }}>
                     <div className="user-avatar">
                       {currentUser?.profilePictureUrl ? (
                         <img 
@@ -3759,30 +3805,30 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                       <strong>{currentUser?.username || 'Scout'}</strong>
                       <span>Active</span>
                     </div>
-                  </div>
+                  </button>
                   <div className="user-actions">
-                    <button className="icon-btn" title="AI Operations" onClick={() => { setIsAIOpen(true); setIsMobileDrawerOpen(false); }}>
+                    <button className="icon-btn" title="AI Operations" aria-label="AI Operations" onClick={() => { setIsAIOpen(true); setIsMobileDrawerOpen(false); }}>
                       <Brain size={18} />
                     </button>
                     {!isGlobalAdmin && (
                       <>
-                        <button className="icon-btn" title="Help Desk" onClick={() => { setIsUserHelpDeskOpen(true); setIsMobileDrawerOpen(false); }}>
+                        <button className="icon-btn" title="Help Desk" aria-label="Help Desk" onClick={() => { setIsUserHelpDeskOpen(true); setIsMobileDrawerOpen(false); }}>
                           <LifeBuoy size={18} />
                         </button>
-                        <button className="icon-btn" title="Feedback" onClick={() => { setIsUserFeedbackOpen(true); setIsMobileDrawerOpen(false); }}>
+                        <button className="icon-btn" title="Feedback" aria-label="Feedback" onClick={() => { setIsUserFeedbackOpen(true); setIsMobileDrawerOpen(false); }}>
                           <MessageSquare size={18} />
                         </button>
                       </>
                     )}
-                    <button className="icon-btn" title="Camp Operations" onClick={() => { setIsCampOpsModalOpen(true); setIsMobileDrawerOpen(false); }}>
+                    <button className="icon-btn" title="Camp Operations" aria-label="Camp Operations" onClick={() => { setIsCampOpsModalOpen(true); setIsMobileDrawerOpen(false); }}>
                       <Settings size={18} />
                     </button>
                     {isCampAdmin && (
-                      <button className="icon-btn" title="Manage Members" onClick={() => { setIsAdminPanelOpen(true); setIsMobileDrawerOpen(false); }}>
+                      <button className="icon-btn" title="Manage Members" aria-label="Manage Members" onClick={() => { setIsAdminPanelOpen(true); setIsMobileDrawerOpen(false); }}>
                         <ShieldAlert size={18} />
                       </button>
                     )}
-                    <button className="icon-btn" style={{ color: '#ff6b6b' }} title="Log Out" onClick={() => { 
+                    <button className="icon-btn" style={{ color: '#ff6b6b' }} title="Log Out" aria-label="Log Out" onClick={() => {
                       setIsMobileDrawerOpen(false);
                       handleLogout();
                     }}>
@@ -3803,10 +3849,11 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
       </AnimatePresence>
 
       {/* 📱 MOBILE FLOATING DOCK TOOLBAR */}
-      <nav className="mobile-bottom-dock mobile-only">
+      <nav className="mobile-bottom-dock mobile-only" aria-label="Main app navigation">
         <button
           onClick={() => { setActiveMobileTab("campsites"); setShowDiscover(true); setIsMobileDrawerOpen(false); }}
           className={`dock-item ${showDiscover ? "active" : ""}`}
+          aria-current={showDiscover ? 'page' : undefined}
         >
           <Compass size={22} />
           <span>Discover</span>
@@ -3814,6 +3861,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
         <button
           onClick={() => { setActiveMobileTab("chat"); setShowDiscover(false); setIsMobileDrawerOpen(false); }}
           className={`dock-item ${!showDiscover && activeMobileTab === "chat" ? "active" : ""}`}
+          aria-current={!showDiscover && activeMobileTab === "chat" ? 'page' : undefined}
         >
           <MessageSquare size={22} />
           <span>Comms</span>
@@ -3821,6 +3869,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
         <button
           onClick={() => { setActiveMobileTab("standing"); setIsCampOpsModalOpen(true); setIsMobileDrawerOpen(false); }}
           className={`dock-item ${isCampOpsModalOpen ? "active" : ""}`}
+          aria-current={isCampOpsModalOpen ? 'page' : undefined}
         >
           <Shield size={22} />
           <span>Standing</span>
