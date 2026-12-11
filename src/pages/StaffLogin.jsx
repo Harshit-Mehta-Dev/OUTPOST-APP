@@ -34,7 +34,7 @@ export default function StaffLogin() {
       if (response.status === 403) {
         throw new Error(`Google verified ${user?.email || 'your account'}, but that exact email is not enabled for staff access. The server checks its ADMIN_EMAILS and DEVELOPER_EMAILS settings.`);
       }
-      throw new Error(access.error || 'The staff authorization service is unavailable. Please try again later.');
+      throw new Error([access.error, access.detail].filter(Boolean).join(' — ') || 'The staff authorization service is unavailable. Please try again later.');
     }
 
     localStorage.setItem('outpost_token', session.access_token);
