@@ -90,7 +90,8 @@ io.use(async (socket, next) => {
       }
       socket.user = data.user;
     } else {
-      const secret = process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here';
+      const secret = process.env.JWT_SECRET;
+      if (!secret || secret === 'your_fallback_super_secure_sha256_string_here') throw new Error('JWT_SECRET is not configured');
       const decoded = jwt.verify(token, secret);
       socket.user = decoded;
     }

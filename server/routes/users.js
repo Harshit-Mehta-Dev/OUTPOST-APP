@@ -8,6 +8,7 @@ const jwt = require('jsonwebtoken');
 const validate = require('../middleware/validate');
 const userValidation = require('../validations/user.validation');
 const { verifyCaptcha } = require('../utils/captcha');
+const { getStaffRole } = require('../utils/staffAccess');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const speakeasy = require('speakeasy');
@@ -38,6 +39,7 @@ const syncToSupabase = async (userDoc) => {
 // Find user by email. If they don't exist, create them. (For Google Auth)
 router.post('/sync', validate(userValidation.syncUser), async (req, res) => {
   try {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'your_fallback_super_secure_sha256_string_here') return res.status(503).json({ error: 'Authentication is unavailable.' });
     const { email, username } = req.body;
     
     if (!email || !username) {
@@ -55,7 +57,7 @@ router.post('/sync', validate(userValidation.syncUser), async (req, res) => {
     const userToReturn = user.toObject ? user.toObject() : user;
     const token = jwt.sign(
       { id: userToReturn._id, email: userToReturn.email, username: userToReturn.username, isGloballyRestricted: userToReturn.isGloballyRestricted },
-      process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here',
+      process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
     
@@ -69,6 +71,7 @@ router.post('/sync', validate(userValidation.syncUser), async (req, res) => {
 // Register with email, username, and password
 router.post('/register', validate(userValidation.registerUser), async (req, res) => {
   try {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'your_fallback_super_secure_sha256_string_here') return res.status(503).json({ error: 'Authentication is unavailable.' });
     const isHuman = await verifyCaptcha(req);
     if (!isHuman) {
       return res.status(403).json({ message: 'CAPTCHA verification failed. Please try again.' });
@@ -95,7 +98,7 @@ router.post('/register', validate(userValidation.registerUser), async (req, res)
     delete userToReturn.password;
     const token = jwt.sign(
       { id: userToReturn._id, email: userToReturn.email, username: userToReturn.username, isGloballyRestricted: userToReturn.isGloballyRestricted },
-      process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here',
+      process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
     res.json({ ...userToReturn, token });
@@ -108,6 +111,7 @@ router.post('/register', validate(userValidation.registerUser), async (req, res)
 // Login with email and password
 router.post('/login', validate(userValidation.loginUser), async (req, res) => {
   try {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'your_fallback_super_secure_sha256_string_here') return res.status(503).json({ error: 'Authentication is unavailable.' });
     const isHuman = await verifyCaptcha(req);
     if (!isHuman) {
       return res.status(403).json({ message: 'CAPTCHA verification failed. Please try again.' });
@@ -136,7 +140,7 @@ router.post('/login', validate(userValidation.loginUser), async (req, res) => {
     delete userToReturn.password;
     const token = jwt.sign(
       { id: userToReturn._id, email: userToReturn.email, username: userToReturn.username, isGloballyRestricted: userToReturn.isGloballyRestricted },
-      process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here',
+      process.env.JWT_SECRET,
       { expiresIn: '7d' }
     );
     res.json({ ...userToReturn, token });
@@ -295,7 +299,7 @@ router.delete('/:username/alerts', requireAuth, async (req, res) => {
 router.put('/global-restrict', requireAuth, async (req, res) => {
   try {
     const { targetUsername } = req.body;
-    if (!req.user || !req.user.email || req.user.email.toLowerCase().trim() !== 'harshitmehta1012@gmail.com') {
+    if (getStaffRole(req.user?.email) !== 'developer') {
       return res.status(403).json({ error: 'Only the Developer can issue a Global Ban.' });
     }
     
@@ -346,6 +350,7 @@ router.get('/me', requireAuth, async (req, res) => {
 // Fetch all users (for Outpost HQ Developer access)
 router.get('/', requireAuth, async (req, res) => {
   try {
+    if (!getStaffRole(req.user?.email)) return res.status(403).json({ error: 'Staff access is required.' });
     const users = await User.find({}, 'username email isGloballyRestricted disabled');
     res.json(users);
   } catch (err) {

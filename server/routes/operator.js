@@ -3,7 +3,11 @@ const mongoose = require("mongoose");
 const router = express.Router();
 const Message = require("../models/Message");
 const Campsite = require("../models/Campsite");
+const requireAuth = require("../middleware/verifiedSupabaseAuth");
 const { verifyOperatorAuthority } = require("../middleware/operatorShield");
+
+router.use(requireAuth);
+router.use(verifyOperatorAuthority);
 
 // 💥 OVERRIDE 1: Master Message Erasure
 router.delete("/erase-message/:id", verifyOperatorAuthority, async (req, res) => {

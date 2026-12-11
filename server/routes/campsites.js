@@ -7,6 +7,18 @@ const validate = require('../middleware/validate');
 const campsiteValidation = require('../validations/campsite.validation');
 const cache = require('../middleware/cache');
 const supabase = require('../supabaseClient');
+const { getStaffRole } = require('../utils/staffAccess');
+
+const isCampsiteAdmin = (camp, user) => {
+  const email = String(user?.email || '').trim().toLowerCase();
+  return getStaffRole(email) === 'developer'
+    || String(camp?.adminEmail || '').trim().toLowerCase() === email;
+};
+
+async function getAuthenticatedUsername(req) {
+  const profile = req.user?.email ? await User.findOne({ email: req.user.email }).select('username') : null;
+  return profile?.username || req.user?.user_metadata?.username || req.user?.email?.split('@')[0] || '';
+}
 
 // Helper to push campsite backups to Supabase for RLS
 const syncCampsiteToSupabase = async (campsiteDoc) => {
@@ -34,13 +46,17 @@ router.get('/public', async (req, res) => {
 });
 
 // GET all campsites for a specific user (ONLY if they have explicitly joined)
-router.get('/user/:username/:email', async (req, res) => {
+router.get('/user/:username/:email', requireAuth, async (req, res) => {
   try {
-    const { username, email } = req.params;
+    const requestedEmail = String(req.params.email || '').trim().toLowerCase();
+    const authenticatedEmail = String(req.user?.email || '').trim().toLowerCase();
+    const staffRole = getStaffRole(authenticatedEmail);
+    if (requestedEmail !== authenticatedEmail && !staffRole) return res.status(403).json({ error: 'Access denied.' });
+
+    const profile = await User.findOne({ email: authenticatedEmail }).select('username');
+    const username = profile?.username || req.user?.user_metadata?.username || authenticatedEmail.split('@')[0];
     let campsites;
-    if (email.toLowerCase().trim() === 'harshitmehta1012@gmail.com') {
-      // Operator "God Mode" View:
-      // Return ALL outposts, public and hidden.
+    if (staffRole === 'developer') {
       campsites = await Campsite.find({});
     } else {
       // Normal User View:
@@ -57,10 +73,16 @@ router.get('/user/:username/:email', async (req, res) => {
 });
 
 // GET a specific campsite by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   try {
     const campsite = await Campsite.findById(req.params.id);
     if (!campsite) return res.status(404).json({ message: 'Campsite not found' });
+    const profile = await User.findOne({ email: req.user.email }).select('username');
+    const username = profile?.username || req.user?.user_metadata?.username;
+    const isMember = username && campsite.members?.includes(username);
+    const isOwner = String(campsite.adminEmail || '').trim().toLowerCase() === String(req.user.email || '').trim().toLowerCase();
+    const isDeveloper = getStaffRole(req.user.email) === 'developer';
+    if (!campsite.isPublic && !isMember && !isOwner && !isDeveloper) return res.status(403).json({ message: 'You do not have access to this campsite.' });
     res.json(campsite);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -71,7 +93,7 @@ router.get('/:id', async (req, res) => {
 router.post('/', requireAuth, async (req, res) => {
   try {
     const User = require('../models/User'); // Import here to avoid circular dep if any, or just at top
-    const userEmail = req.body.adminEmail || req.user.email;
+    const userEmail = req.user.email;
     const user = await User.findOne({ email: userEmail });
     if (user && user.isGloballyRestricted) {
       return res.status(403).json({ error: 'You are permanently banned from creating new outposts.' });
@@ -109,8 +131,8 @@ router.post('/', requireAuth, async (req, res) => {
     const campPayload = {
       ...req.body,
       id: req.body.id || Date.now().toString(),
-      adminEmail: userEmail || 'harshitmehta1012@gmail.com',
-      adminUsername: req.body.adminUsername || req.user.username || 'Scout',
+      adminEmail: userEmail,
+      adminUsername: user?.username || req.user?.user_metadata?.username || 'Scout',
       description: req.body.description || `Outpost created by ${req.user?.username || 'Scout'}`,
       category: category,
       icon: icon,
@@ -118,7 +140,7 @@ router.post('/', requireAuth, async (req, res) => {
       totalScouts: req.body.totalScouts || 1,
       activeScouts: req.body.activeScouts || 1,
       template: template,
-      members: req.body.members && req.body.members.length > 0 ? req.body.members : [req.user?.username || 'Scout'],
+      members: [user?.username || req.user?.user_metadata?.username || 'Scout'],
       expeditions: expeditions
     };
 
@@ -139,10 +161,16 @@ router.post('/', requireAuth, async (req, res) => {
 // PUT (update) a campsite
 router.put('/:id', requireAuth, async (req, res) => {
   try {
+    const existingCamp = await Campsite.findById(req.params.id);
+    if (!existingCamp) return res.status(404).json({ message: 'Campsite not found' });
+    const profile = await User.findOne({ email: req.user.email }).select('username');
+    if (!isCampsiteAdmin(existingCamp, { ...req.user, username: profile?.username })) return res.status(403).json({ error: 'Only the campsite admin or developer can update this campsite.' });
+    const protectedFields = new Set(['adminEmail', 'adminUsername', 'members', 'memberRoles', 'bannedUsers', 'kickedUsers', 'censorshipEnabled', 'censorshipReason', '_id', 'id']);
+    const updates = Object.fromEntries(Object.entries(req.body || {}).filter(([key]) => !protectedFields.has(key)));
     const updatedCamp = await Campsite.findByIdAndUpdate(
-      req.params.id, 
-      req.body, 
-      { new: true }
+      req.params.id,
+      { $set: updates },
+      { new: true, runValidators: true }
     );
     if (updatedCamp) syncCampsiteToSupabase(updatedCamp);
     res.json(updatedCamp);
@@ -154,6 +182,10 @@ router.put('/:id', requireAuth, async (req, res) => {
 // DELETE a campsite (Decommission)
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
+    const camp = await Campsite.findById(req.params.id);
+    if (!camp) return res.status(404).json({ message: 'Campsite not found' });
+    const profile = await User.findOne({ email: req.user.email }).select('username');
+    if (!isCampsiteAdmin(camp, { ...req.user, username: profile?.username })) return res.status(403).json({ error: 'Only the campsite admin or developer can delete this campsite.' });
     await Campsite.findByIdAndDelete(req.params.id);
     res.json({ message: 'Campsite permanently deleted' });
   } catch (err) {
@@ -164,7 +196,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 // POST join a campsite
 router.post('/:id/join', requireAuth, async (req, res) => {
   try {
-    const { username } = req.body;
+    const username = await getAuthenticatedUsername(req);
     const camp = await Campsite.findById(req.params.id);
     
     if (!camp) return res.status(404).json({ message: 'Campsite not found' });
@@ -190,7 +222,7 @@ router.post('/:id/join', requireAuth, async (req, res) => {
 // POST leave a campsite
 router.post('/:id/leave', requireAuth, async (req, res) => {
   try {
-    const { username } = req.body;
+    const username = await getAuthenticatedUsername(req);
     const camp = await Campsite.findById(req.params.id);
     
     if (!camp) return res.status(404).json({ message: 'Campsite not found' });
@@ -221,9 +253,8 @@ router.post('/:id/kick', requireAuth, async (req, res) => {
     if (!camp) return res.status(404).json({ message: 'Campsite not found' });
     
     // Check if the requester is the admin or the developer
-    const isGlobalAdmin = adminEmail && adminEmail.toLowerCase().trim() === 'harshitmehta1012@gmail.com';
-    const isCampAdmin = (camp.adminEmail && adminEmail && camp.adminEmail.toLowerCase().trim() === adminEmail.toLowerCase().trim()) || 
-                        (camp.adminUsername && req.user.username && camp.adminUsername === req.user.username);
+    const isGlobalAdmin = getStaffRole(adminEmail) === 'developer';
+    const isCampAdmin = camp.adminEmail && adminEmail && camp.adminEmail.toLowerCase().trim() === adminEmail.toLowerCase().trim();
     
     if (!isGlobalAdmin && !isCampAdmin) {
       return res.status(403).json({ message: 'Only the admin or developer can kick users' });
@@ -231,7 +262,7 @@ router.post('/:id/kick', requireAuth, async (req, res) => {
     
     // Prevent kicking the Developer
     const targetUser = await User.findOne({ username });
-    if (targetUser && targetUser.email && targetUser.email.toLowerCase().trim() === 'harshitmehta1012@gmail.com') {
+    if (targetUser && getStaffRole(targetUser.email) === 'developer') {
       if (!isGlobalAdmin) {
         return res.status(403).json({ message: 'You cannot kick the platform Developer.' });
       }
@@ -270,9 +301,8 @@ router.post('/:id/ban', requireAuth, async (req, res) => {
     if (!camp) return res.status(404).json({ message: 'Campsite not found' });
     
     // Check if the requester is the admin or the developer
-    const isGlobalAdmin = adminEmail && adminEmail.toLowerCase().trim() === 'harshitmehta1012@gmail.com';
-    const isCampAdmin = (camp.adminEmail && adminEmail && camp.adminEmail.toLowerCase().trim() === adminEmail.toLowerCase().trim()) || 
-                        (camp.adminUsername && req.user.username && camp.adminUsername === req.user.username);
+    const isGlobalAdmin = getStaffRole(adminEmail) === 'developer';
+    const isCampAdmin = camp.adminEmail && adminEmail && camp.adminEmail.toLowerCase().trim() === adminEmail.toLowerCase().trim();
     
     if (!isGlobalAdmin && !isCampAdmin) {
       return res.status(403).json({ message: 'Only the admin or developer can ban users' });
@@ -280,7 +310,7 @@ router.post('/:id/ban', requireAuth, async (req, res) => {
     
     // Prevent banning the Developer
     const targetUser = await User.findOne({ username });
-    if (targetUser && targetUser.email && targetUser.email.toLowerCase().trim() === 'harshitmehta1012@gmail.com') {
+    if (targetUser && getStaffRole(targetUser.email) === 'developer') {
       if (!isGlobalAdmin) {
         return res.status(403).json({ message: 'You cannot ban the platform Developer.' });
       }
@@ -306,6 +336,8 @@ router.post('/:id/roles', requireAuth, async (req, res) => {
     const { name, color } = req.body;
     const camp = await Campsite.findById(req.params.id);
     if (!camp) return res.status(404).json({ message: 'Campsite not found' });
+    if (!isCampsiteAdmin(camp, req.user)) return res.status(403).json({ message: 'Only the campsite admin or developer can manage roles.' });
+    if (!name || typeof name !== 'string' || name.length > 40) return res.status(400).json({ message: 'A valid role name is required.' });
     
     camp.roles.push({ name, color });
     await camp.save();
@@ -321,6 +353,8 @@ router.post('/:id/roles/assign', requireAuth, async (req, res) => {
     const { username, roleName } = req.body;
     const camp = await Campsite.findById(req.params.id);
     if (!camp) return res.status(404).json({ message: 'Campsite not found' });
+    if (!isCampsiteAdmin(camp, req.user)) return res.status(403).json({ message: 'Only the campsite admin or developer can manage roles.' });
+    if (!username || (roleName && !camp.roles?.some((role) => role.name === roleName))) return res.status(400).json({ message: 'Select a valid member and campsite role.' });
     
     if (!camp.memberRoles) {
       camp.memberRoles = new Map();
@@ -369,13 +403,13 @@ router.post('/:id/roles/assign', requireAuth, async (req, res) => {
     // PATCH toggle censorship on a campsite (Admin/Developer only)
     router.patch('/:id/censorship', requireAuth, async (req, res) => {
       try {
-        const { censorshipEnabled, censorshipReason, adminEmail } = req.body;
+        const { censorshipEnabled, censorshipReason } = req.body;
         const camp = await Campsite.findById(req.params.id);
         if (!camp) return res.status(404).json({ message: 'Campsite not found' });
 
         // Security: only the campsite admin or the global developer may toggle censorship
-        const isGlobalDev = adminEmail?.toLowerCase()?.trim() === 'harshitmehta1012@gmail.com';
-        const isCampAdmin = camp.adminEmail?.toLowerCase()?.trim() === adminEmail?.toLowerCase()?.trim();
+        const isGlobalDev = getStaffRole(req.user?.email) === 'developer';
+        const isCampAdmin = camp.adminEmail?.toLowerCase()?.trim() === req.user?.email?.toLowerCase()?.trim();
         if (!isGlobalDev && !isCampAdmin) {
           return res.status(403).json({ error: 'Unauthorized — only Admin or Developer can toggle Censorship.' });
         }

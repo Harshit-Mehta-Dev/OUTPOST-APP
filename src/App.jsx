@@ -11,6 +11,7 @@ import { useThemeTransition } from './hooks/useThemeTransition';
 // Lazy-loaded routes
 const Landing = lazy(() => import('./pages/Landing'));
 const Auth = lazy(() => import('./pages/Auth'));
+const StaffLogin = lazy(() => import('./pages/StaffLogin'));
 const Basecamp = lazy(() => import('./pages/Basecamp'));
 const Invite = lazy(() => import('./pages/Invite'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
@@ -116,6 +117,7 @@ function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/staff-login" element={<StaffLogin />} />
               <Route path="/app" element={
                 <ProtectedRoute>
                   <Basecamp isDarkMode={isDarkMode} toggleTheme={toggleTheme} />

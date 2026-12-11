@@ -3,7 +3,7 @@ import { ShieldAlert, X, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import '../CampOperationsModal.css';
 
-const GroupAdminPanelModal = ({ isOpen, onClose, campsite, currentUser, onKick, onBan, onGlobalBan }) => {
+const GroupAdminPanelModal = ({ isOpen, onClose, campsite, currentUser, isDeveloper, onKick, onBan, onGlobalBan }) => {
   const [members, setMembers] = useState([]);
   const [confirmAction, setConfirmAction] = useState(null); // { type: 'kick'|'ban'|'global_ban', username: string }
 
@@ -11,7 +11,9 @@ const GroupAdminPanelModal = ({ isOpen, onClose, campsite, currentUser, onKick, 
     if (isOpen && campsite) {
       if (campsite.id === 1) {
         // Outpost HQ (Global Basecamp) - Fetch all registered users
-        fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/users`)
+        fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/users`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('outpost_token') || ''}` }
+        })
           .then(res => res.json())
           .then(data => {
             if (Array.isArray(data)) {
@@ -85,7 +87,7 @@ const GroupAdminPanelModal = ({ isOpen, onClose, campsite, currentUser, onKick, 
                             Ban
                           </button>
                         </>
-                      {currentUser?.email?.toLowerCase() === 'harshitmehta1012@gmail.com' && (
+                      {isDeveloper && (
                         <button 
                           onClick={() => setConfirmAction({ type: 'global_ban', username: member })}
                           style={{ padding: '6px 12px', background: 'rgba(128, 0, 128, 0.2)', color: '#ff00ff', border: '1px solid #ff00ff', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}

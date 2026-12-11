@@ -15,8 +15,7 @@ export default function OperatorTerminalTab({ isOpen, onClose, campsiteName, cur
     await fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/operator/decommission-campsite/${currentCampsiteId}`, { 
       method: "DELETE",
       headers: {
-        "x-operator-email": currentUser?.email || "harshitmehta1012@gmail.com",
-        "x-operator-id": currentUser?._id || ""
+        Authorization: `Bearer ${localStorage.getItem('outpost_token') || ''}`
       }
     });
     

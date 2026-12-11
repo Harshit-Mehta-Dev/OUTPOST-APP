@@ -124,7 +124,8 @@ io.use(async (socket, next) => {
       }
       socket.user = data.user;
     } else {
-      const secret = process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here';
+      const secret = process.env.JWT_SECRET;
+      if (!secret || secret === 'your_fallback_super_secure_sha256_string_here') throw new Error('JWT_SECRET is not configured');
       const decoded = jwt.verify(token, secret);
       socket.user = decoded;
     }
@@ -376,7 +377,10 @@ app.get('/api/auth/captcha', (req, res) => {
   });
   
   // Sign the captcha text to verify later without session state
-  const secret = process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here';
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret === 'your_fallback_super_secure_sha256_string_here') {
+    return res.status(503).json({ error: 'CAPTCHA is unavailable.' });
+  }
   const captchaId = jwt.sign({ text: captcha.text }, secret, { expiresIn: '5m' });
   
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');

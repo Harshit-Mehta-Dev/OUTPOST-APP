@@ -407,6 +407,19 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
     if (!saved || saved === 'undefined' || saved === 'null') return null;
     try { return JSON.parse(saved); } catch (e) { return null; }
   });
+  const [staffRole, setStaffRole] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const token = localStorage.getItem('outpost_token');
+    if (!token) { setStaffRole(null); return undefined; }
+    const apiBase = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
+    fetch(`${apiBase}/api/admin/access`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((access) => { if (active) setStaffRole(access?.role || null); })
+      .catch(() => { if (active) setStaffRole(null); });
+    return () => { active = false; };
+  }, [currentUser?.id, currentUser?.email]);
 
   // Validate session on mount
   useEffect(() => {
@@ -414,16 +427,15 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
     if (saved) {
       const parsed = JSON.parse(saved);
       // Fetch latest restriction status from backend
-      fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/users`)
+      fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/users/me`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('outpost_token') || ''}` }
+      })
         .then(res => res.json())
-        .then(data => {
-          if (Array.isArray(data)) {
-            const serverUser = data.find(u => u.username === parsed.username);
-            if (serverUser && serverUser.isGloballyRestricted !== parsed.isGloballyRestricted) {
-              const updatedUser = { ...parsed, isGloballyRestricted: serverUser.isGloballyRestricted };
-              setCurrentUser(updatedUser);
-              localStorage.setItem('outpost_user', JSON.stringify(updatedUser));
-            }
+        .then(serverUser => {
+          if (serverUser?.username && serverUser.isGloballyRestricted !== parsed.isGloballyRestricted) {
+            const updatedUser = { ...parsed, isGloballyRestricted: serverUser.isGloballyRestricted };
+            setCurrentUser(updatedUser);
+            localStorage.setItem('outpost_user', JSON.stringify(updatedUser));
           }
         })
         .catch(err => console.error("Error fetching user status:", err));
@@ -1219,7 +1231,9 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
   useEffect(() => {
     if (!currentUser || !currentUser.username || !currentUser.email) return;
 
-    fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/campsites/user/${currentUser.username}/${currentUser.email}`)
+    fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/campsites/user/${encodeURIComponent(currentUser.username)}/${encodeURIComponent(currentUser.email)}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('outpost_token') || ''}` }
+    })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data)) {
@@ -1614,8 +1628,8 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
       totalScouts: 1,
       activeScouts: 1,
       color: data.template === 'gaming' ? '#ff3b30' : data.template === 'dev' ? '#4facfe' : '#ffcc00',
-      adminEmail: currentUser?.email || 'harshitmehta1012@gmail.com',
-      adminUsername: currentUser?.username || 'Harshit Mehta22',
+      adminEmail: currentUser?.email || '',
+      adminUsername: currentUser?.username || 'Scout',
       isPublic: data.isPublic,
       template: data.template,
       imageUrl: data.imageUrl || '',
@@ -1818,7 +1832,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
         return;
       }
       
-      const isGlobalAdmin = currentUser?.email?.toLowerCase()?.trim() === 'harshitmehta1012@gmail.com';
+      const isGlobalAdmin = staffRole === 'developer';
       const actor = isGlobalAdmin ? 'Developer' : 'Admin';
 
       socket.emit('kick_user_event', { 
@@ -1865,7 +1879,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
         return;
       }
       
-      const isGlobalAdmin = currentUser?.email?.toLowerCase()?.trim() === 'harshitmehta1012@gmail.com';
+      const isGlobalAdmin = staffRole === 'developer';
       const actor = isGlobalAdmin ? 'Developer' : 'Admin';
 
       socket.emit('ban_user_event', { 
@@ -2002,8 +2016,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
       await fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/operator/erase-message/${msgId}`, {
         method: "DELETE",
         headers: {
-          "x-operator-email": currentUser?.email,
-          "x-operator-id": currentUser?._id || currentUser?.id || ""
+          Authorization: `Bearer ${localStorage.getItem('outpost_token') || ''}`
         }
       });
       // Optionally remove it from local state immediately for a snappy feel
@@ -2039,7 +2052,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
       await fetch(`${(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002'))}/api/operator/decommission-campsite/${campId}`, {
         method: "DELETE",
         headers: {
-          "x-operator-email": currentUser?.email
+          Authorization: `Bearer ${localStorage.getItem('outpost_token') || ''}`
         }
       });
     } catch (err) {
@@ -2061,7 +2074,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
   // Security: We validate against backend-provided fields (adminEmail, adminUsername from DB)
   // NOT against any user-controlled display name or username.
   const normalizedUserEmail = currentUser?.email?.toLowerCase()?.trim();
-  const isGlobalAdmin = normalizedUserEmail === 'harshitmehta1012@gmail.com';
+  const isGlobalAdmin = staffRole === 'developer';
   const isCampAdmin = activeCampsite?.id === 1 
     ? isGlobalAdmin 
     : (
@@ -4252,6 +4265,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
         onClose={() => setIsAdminPanelOpen(false)}
         campsite={activeCampsite}
         currentUser={currentUser}
+        isDeveloper={staffRole === 'developer'}
         onKick={handleKickMember}
         onBan={handleBanMember}
         onGlobalBan={handleGlobalBan}

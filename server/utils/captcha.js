@@ -25,7 +25,8 @@ async function verifyCaptcha(req) {
   // 2. Fallback to SVG Captcha
   if (captchaText && captchaId) {
     try {
-      const secret = process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here';
+      const secret = process.env.JWT_SECRET;
+      if (!secret || secret === 'your_fallback_super_secure_sha256_string_here') return false;
       const decoded = jwt.verify(captchaId, secret);
       
       // Case-insensitive comparison

@@ -362,6 +362,12 @@ const IconBackground = () => {
               </button>
             </div>
 
+            {isLogin && (
+              <button type="button" className="auth-staff-link" onClick={() => navigate('/staff-login')}>
+                Administrator or developer? <span>Staff sign in</span>
+              </button>
+            )}
+
             <div className="auth-divider" style={{ margin: '15px 0' }}>OR</div>
 
             <div className="social-auth">

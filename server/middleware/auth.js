@@ -18,7 +18,10 @@ async function requireAuth(req, res, next) {
       }
       req.user = data.user;
     } else {
-      const secret = process.env.JWT_SECRET || 'your_fallback_super_secure_sha256_string_here';
+      const secret = process.env.JWT_SECRET;
+      if (!secret || secret === 'your_fallback_super_secure_sha256_string_here') {
+        return res.status(503).json({ error: 'Authentication is unavailable.' });
+      }
       const decoded = jwt.verify(token, secret);
       req.user = decoded;
     }

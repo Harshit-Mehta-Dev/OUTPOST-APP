@@ -227,3 +227,40 @@
     transform: translateY(-120vh) rotate(360deg);
   }
 }
+
+.auth-staff-link {
+  align-self: center;
+  padding: 0.25rem 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  transition: color 0.18s ease;
+}
+
+.auth-staff-link span { color: var(--accent-primary); font-weight: 700; }
+.auth-staff-link:hover { color: var(--text-primary); }
+
+.staff-auth-page { padding-top: 100px; }
+.staff-auth-card { max-width: 470px; padding: clamp(28px, 5vw, 48px); }
+.staff-auth-icon {
+  width: 58px; height: 58px; display: grid; place-items: center; margin: 0 auto 18px;
+  color: var(--accent-primary); border: 1px solid rgba(var(--brand-primary), .3); border-radius: 18px;
+  background: rgba(var(--brand-primary), .1); box-shadow: 0 8px 28px rgba(var(--brand-primary), .12);
+}
+.staff-auth-eyebrow { margin-bottom: 8px; color: var(--accent-primary); font-size: .7rem; font-weight: 800; letter-spacing: .16em; text-align: center; }
+.staff-auth-card > .auth-title { margin-bottom: 6px; text-align: center; }
+.staff-auth-subtitle { margin-bottom: 28px; text-align: center; }
+.staff-auth-form { gap: 18px; }
+.staff-password-group { position: relative; }
+.staff-password-group input { padding-right: 48px; }
+.staff-password-toggle { position: absolute; top: 37px; right: 12px; display: grid; place-items: center; width: 34px; height: 34px; color: var(--text-secondary); }
+.staff-captcha { display: flex; justify-content: center; min-height: 65px; overflow: hidden; }
+.staff-auth-error { color: #ff8585; text-align: center; font-size: .88rem; }
+.staff-auth-submit { width: 100%; margin-top: 0; }
+.staff-auth-submit:disabled { cursor: not-allowed; opacity: .58; transform: none; box-shadow: none; }
+.staff-auth-back { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 25px; color: var(--text-secondary); font-size: .86rem; }
+.staff-auth-back:hover { color: var(--text-primary); }
+
+@media (max-width: 480px) {
+  .staff-auth-card { padding: 26px 18px; }
+  .staff-captcha { transform: scale(.92); transform-origin: center; }
+}

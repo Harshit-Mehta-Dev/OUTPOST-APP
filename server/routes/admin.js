@@ -3,12 +3,17 @@ const router = express.Router();
 const User = require('../models/User');
 const Campsite = require('../models/Campsite');
 const Message = require('../models/Message');
-const requireAuth = require('../middleware/auth');
+const requireAuth = require('../middleware/verifiedSupabaseAuth');
 const requireAdmin = require('../middleware/adminAuth');
 
 // All routes in this file require Auth + Admin privileges
 router.use(requireAuth);
 router.use(requireAdmin);
+
+router.get('/access', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ role: req.staffRole });
+});
 
 // ========================
 // USER MANAGEMENT
