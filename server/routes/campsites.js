@@ -8,6 +8,7 @@ const campsiteValidation = require('../validations/campsite.validation');
 const cache = require('../middleware/cache');
 const supabase = require('../supabaseClient');
 const { getStaffRole } = require('../utils/staffAccess');
+const requireStaffMfa = require('../middleware/staffMfaAuth');
 
 const isCampsiteAdmin = (camp, user) => {
   const email = String(user?.email || '').trim().toLowerCase();
@@ -46,7 +47,7 @@ router.get('/public', async (req, res) => {
 });
 
 // GET all campsites for a specific user (ONLY if they have explicitly joined)
-router.get('/user/:username/:email', requireAuth, async (req, res) => {
+router.get('/user/:username/:email', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const requestedEmail = String(req.params.email || '').trim().toLowerCase();
     const authenticatedEmail = String(req.user?.email || '').trim().toLowerCase();
@@ -73,7 +74,7 @@ router.get('/user/:username/:email', requireAuth, async (req, res) => {
 });
 
 // GET a specific campsite by ID
-router.get('/:id', requireAuth, async (req, res) => {
+router.get('/:id', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const campsite = await Campsite.findById(req.params.id);
     if (!campsite) return res.status(404).json({ message: 'Campsite not found' });
@@ -90,7 +91,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 });
 
 // POST a new campsite
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const User = require('../models/User'); // Import here to avoid circular dep if any, or just at top
     const userEmail = req.user.email;
@@ -159,7 +160,7 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 // PUT (update) a campsite
-router.put('/:id', requireAuth, async (req, res) => {
+router.put('/:id', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const existingCamp = await Campsite.findById(req.params.id);
     if (!existingCamp) return res.status(404).json({ message: 'Campsite not found' });
@@ -180,7 +181,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 });
 
 // DELETE a campsite (Decommission)
-router.delete('/:id', requireAuth, async (req, res) => {
+router.delete('/:id', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const camp = await Campsite.findById(req.params.id);
     if (!camp) return res.status(404).json({ message: 'Campsite not found' });
@@ -194,7 +195,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 });
 
 // POST join a campsite
-router.post('/:id/join', requireAuth, async (req, res) => {
+router.post('/:id/join', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const username = await getAuthenticatedUsername(req);
     const camp = await Campsite.findById(req.params.id);
@@ -220,7 +221,7 @@ router.post('/:id/join', requireAuth, async (req, res) => {
 });
 
 // POST leave a campsite
-router.post('/:id/leave', requireAuth, async (req, res) => {
+router.post('/:id/leave', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const username = await getAuthenticatedUsername(req);
     const camp = await Campsite.findById(req.params.id);
@@ -240,7 +241,7 @@ router.post('/:id/leave', requireAuth, async (req, res) => {
 });
 
 // POST kick a member from a campsite
-router.post('/:id/kick', requireAuth, async (req, res) => {
+router.post('/:id/kick', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const { username } = req.body;
     let adminEmail = req.user.email;
@@ -288,7 +289,7 @@ router.post('/:id/kick', requireAuth, async (req, res) => {
 });
 
 // POST ban a member from a campsite
-router.post('/:id/ban', requireAuth, async (req, res) => {
+router.post('/:id/ban', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const { username } = req.body;
     let adminEmail = req.user.email;
@@ -331,7 +332,7 @@ router.post('/:id/ban', requireAuth, async (req, res) => {
 });
 
 // POST create a role in a campsite
-router.post('/:id/roles', requireAuth, async (req, res) => {
+router.post('/:id/roles', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const { name, color } = req.body;
     const camp = await Campsite.findById(req.params.id);
@@ -348,7 +349,7 @@ router.post('/:id/roles', requireAuth, async (req, res) => {
 });
 
 // POST assign a role to a member in a campsite
-router.post('/:id/roles/assign', requireAuth, async (req, res) => {
+router.post('/:id/roles/assign', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const { username, roleName } = req.body;
     const camp = await Campsite.findById(req.params.id);
@@ -375,7 +376,7 @@ router.post('/:id/roles/assign', requireAuth, async (req, res) => {
     });
 
     // PATCH update a campsite's trail status (for Trail Markers)
-    router.patch('/:id/trail-status', requireAuth, async (req, res) => {
+    router.patch('/:id/trail-status', requireAuth, requireStaffMfa, async (req, res) => {
     try {
     const { label, username } = req.body;
     const camp = await Campsite.findById(req.params.id);
@@ -401,7 +402,7 @@ router.post('/:id/roles/assign', requireAuth, async (req, res) => {
     });
 
     // PATCH toggle censorship on a campsite (Admin/Developer only)
-    router.patch('/:id/censorship', requireAuth, async (req, res) => {
+    router.patch('/:id/censorship', requireAuth, requireStaffMfa, async (req, res) => {
       try {
         const { censorshipEnabled, censorshipReason } = req.body;
         const camp = await Campsite.findById(req.params.id);

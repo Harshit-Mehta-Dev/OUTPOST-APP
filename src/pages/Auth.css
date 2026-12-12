@@ -239,7 +239,7 @@
 .auth-staff-link span { color: var(--accent-primary); font-weight: 700; }
 .auth-staff-link:hover { color: var(--text-primary); }
 
-.staff-auth-page { padding: 110px 24px 64px; overflow: hidden; isolation: isolate; }
+.staff-auth-page { min-height: 100dvh; box-sizing: border-box; padding: clamp(88px, 12vh, 124px) 24px 48px; overflow-x: hidden; overflow-y: auto; isolation: isolate; }
 .staff-auth-page::before,
 .staff-auth-page::after { content: ''; position: fixed; inset: -24%; z-index: -1; pointer-events: none; }
 .staff-auth-page::before {
@@ -303,6 +303,16 @@
 .staff-google-button:hover:not(:disabled) { background: rgba(255,255,255,.09); transform: translateY(-1px); }
 .staff-auth-back { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 25px; color: var(--text-secondary); font-size: .86rem; }
 .staff-auth-back:hover { color: var(--text-primary); }
+.staff-mfa-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.staff-mfa-instructions { margin: 0 0 4px; color: var(--text-secondary); line-height: 1.6; text-align: center; }
+.staff-mfa-qr { width: 220px; height: 220px; max-width: 100%; margin: 2px auto; padding: 10px; background: #fff; border: 1px solid var(--border-glass); border-radius: 16px; }
+.staff-mfa-manual { color: var(--text-secondary); text-align: center; font-size: .88rem; }
+.staff-mfa-manual summary { cursor: pointer; margin-bottom: 8px; }
+.staff-mfa-manual code { display: block; max-width: 100%; overflow-wrap: anywhere; color: var(--text-primary); }
+.staff-mfa-code { width: 100%; min-height: 54px; border: 1px solid var(--border-glass); border-radius: 12px; background: rgba(255,255,255,.045); color: var(--text-primary); text-align: center; font-size: 1.35rem !important; font-weight: 700; letter-spacing: .28em; }
+.staff-recovery-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 14px; border: 1px solid var(--border-glass); border-radius: 14px; background: rgba(255,255,255,.035); }
+.staff-recovery-codes code { padding: 8px 4px; color: var(--text-primary); font-size: .8rem; text-align: center; }
+.staff-mfa-form .staff-auth-submit { margin-top: 4px; }
 
 .staff-oauth-progress {
   position: fixed;
@@ -359,6 +369,7 @@
     border-radius: 20px;
   }
   .staff-auth-card { grid-template-columns: 1fr; gap: 22px; }
+  .staff-auth-page { min-height: 100dvh; padding-top: calc(84px + env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); align-items: flex-start; }
   .staff-auth-intro { padding: 0 0 22px; border-right: 0; border-bottom: 1px solid var(--border-glass); }
   .staff-auth-icon { margin-bottom: 12px; }
   .staff-auth-note { max-width: 360px; }
@@ -378,4 +389,5 @@
 @media (max-width: 420px) {
   .auth-page { padding-inline: 10px; }
   .staff-auth-card { padding-inline: 16px; }
+  .staff-recovery-codes { grid-template-columns: 1fr; }
 }

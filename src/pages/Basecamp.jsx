@@ -477,6 +477,28 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
 
         if (response.ok) {
           const access = await response.json();
+          if (access?.mfaEnabled) {
+            const mfaToken = localStorage.getItem('outpost_staff_mfa');
+            if (!mfaToken) {
+              if (active) navigate('/staff-login', { replace: true, state: { staffPrimaryComplete: true } });
+              return;
+            }
+            const mfaResponse = await fetch(`${apiBase}/api/admin/mfa/session`, {
+              headers: { Authorization: `Bearer ${token}`, 'X-Staff-MFA': mfaToken },
+              cache: 'no-store',
+            });
+            if (!mfaResponse.ok) {
+              localStorage.removeItem('outpost_staff_mfa');
+              localStorage.removeItem('outpost_staff_mode');
+              if (active) navigate('/staff-login', { replace: true, state: { staffPrimaryComplete: true } });
+              return;
+            }
+          } else {
+            localStorage.removeItem('outpost_staff_mfa');
+            localStorage.removeItem('outpost_staff_mode');
+            if (active) navigate('/staff-login', { replace: true, state: { staffPrimaryComplete: true } });
+            return;
+          }
           localStorage.setItem('outpost_token', token);
           localStorage.setItem('outpost_staff_mode', 'true');
           if (active) setStaffRole(access?.role || null);
@@ -495,7 +517,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
 
     restoreStaffRole();
     return () => { active = false; };
-  }, [currentUser?.id, currentUser?.email]);
+  }, [currentUser?.id, currentUser?.email, navigate]);
 
   // Validate session on mount
   useEffect(() => {
@@ -2169,6 +2191,9 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
     localStorage.removeItem('outpost_messages');
     localStorage.removeItem('oauth_in_progress');
     localStorage.removeItem('outpost_staff_mode');
+    localStorage.removeItem('outpost_staff_mfa');
+    sessionStorage.removeItem('outpost_staff_primary_pending');
+    sessionStorage.removeItem('outpost_staff_mfa_pending');
     try {
       await supabase.auth.signOut();
     } catch (e) {
@@ -4250,6 +4275,8 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
               // Log the user out immediately
               localStorage.removeItem('outpost_user');
               localStorage.removeItem('outpost_token');
+              localStorage.removeItem('outpost_staff_mode');
+              localStorage.removeItem('outpost_staff_mfa');
               navigate('/');
             } else {
               setCurrentUser(updatedUser);

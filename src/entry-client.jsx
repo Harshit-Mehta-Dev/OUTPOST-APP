@@ -28,9 +28,16 @@ if (typeof window !== 'undefined') {
 
 // Global Fetch Interceptor to automatically inject JWT tokens into all API requests
 const originalFetch = window.fetch;
+const configuredApiOrigin = new URL(import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002')).origin;
 window.fetch = async (...args) => {
   let [resource, config] = args;
-  if (typeof resource === 'string' && resource.includes('/api/')) {
+  const resourceUrl = typeof resource === 'string' ? resource : resource?.url;
+  let parsedUrl;
+  try { parsedUrl = new URL(resourceUrl, window.location.href); } catch { parsedUrl = null; }
+  const trustedApiRequest = parsedUrl
+    && parsedUrl.pathname.includes('/api/')
+    && [window.location.origin, configuredApiOrigin].includes(parsedUrl.origin);
+  if (trustedApiRequest) {
     config = config || {};
     const headers = new Headers(config.headers || {});
     // Keep credentials explicitly supplied by auth flows (notably the fresh
@@ -39,9 +46,20 @@ window.fetch = async (...args) => {
       const cachedToken = localStorage.getItem('outpost_token');
       if (cachedToken) headers.set('Authorization', `Bearer ${cachedToken}`);
     }
+    const staffMfaToken = localStorage.getItem('outpost_staff_mfa');
+    if (staffMfaToken && !headers.has('X-Staff-MFA')) headers.set('X-Staff-MFA', staffMfaToken);
     config.headers = headers;
   }
-  return originalFetch(resource, config);
+  const response = await originalFetch(resource, config);
+  if (trustedApiRequest && response.status === 401) {
+    const authFailure = await response.clone().json().catch(() => null);
+    if (authFailure?.code === 'STAFF_MFA_REQUIRED') {
+      localStorage.removeItem('outpost_staff_mfa');
+      sessionStorage.setItem('outpost_staff_mfa_pending', 'true');
+      window.location.assign(`${import.meta.env.BASE_URL}staff-login`);
+    }
+  }
+  return response;
 };
 
 createRoot(document.getElementById('root')).render(

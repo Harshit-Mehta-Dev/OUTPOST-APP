@@ -105,15 +105,9 @@ const Auth = () => {
               throw new Error('Sign-in failed. Please try again.');
             }
             sessionStorage.removeItem('outpost_staff_oauth_pending');
-            localStorage.setItem('outpost_token', accessToken);
-            localStorage.setItem('outpost_staff_mode', 'true');
-            localStorage.setItem('outpost_user', JSON.stringify({
-              id: supabaseUser.id,
-              email: supabaseUser.email,
-              username: supabaseUser.user_metadata?.username || supabaseUser.user_metadata?.name || supabaseUser.user_metadata?.full_name || supabaseUser.email,
-            }));
+            sessionStorage.setItem('outpost_staff_primary_pending', 'true');
             setIsLoading(false);
-            navigate('/app', { replace: true, state: { staffSignInSuccess: true } });
+            navigate('/staff-login', { replace: true, state: { staffPrimaryComplete: true } });
           } catch (staffError) {
             sessionStorage.removeItem('outpost_staff_oauth_pending');
             localStorage.removeItem('oauth_in_progress');

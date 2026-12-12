@@ -9,6 +9,7 @@ const validate = require('../middleware/validate');
 const userValidation = require('../validations/user.validation');
 const { verifyCaptcha } = require('../utils/captcha');
 const { getStaffRole } = require('../utils/staffAccess');
+const requireStaffMfa = require('../middleware/staffMfaAuth');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const speakeasy = require('speakeasy');
@@ -296,7 +297,7 @@ router.delete('/:username/alerts', requireAuth, async (req, res) => {
 
 // PUT /api/users/global-restrict
 // Developer only: globally ban a user from creating camps or channels
-router.put('/global-restrict', requireAuth, async (req, res) => {
+router.put('/global-restrict', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     const { targetUsername } = req.body;
     if (getStaffRole(req.user?.email) !== 'developer') {
@@ -348,7 +349,7 @@ router.get('/me', requireAuth, async (req, res) => {
 
 // GET /api/users
 // Fetch all users (for Outpost HQ Developer access)
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', requireAuth, requireStaffMfa, async (req, res) => {
   try {
     if (!getStaffRole(req.user?.email)) return res.status(403).json({ error: 'Staff access is required.' });
     const users = await User.find({}, 'username email isGloballyRestricted disabled');
