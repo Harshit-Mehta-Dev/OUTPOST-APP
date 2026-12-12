@@ -7,6 +7,7 @@ import { GeometricBorder } from './components/ui/GeometricBorder'; // Loading in
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useThemeTransition } from './hooks/useThemeTransition';
+import LoadingScreen from './components/LoadingScreen';
 
 // Lazy-loaded routes
 const Landing = lazy(() => import('./pages/Landing'));
@@ -18,11 +19,7 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 // Lazy-loaded routes
 
 // Fallback loader
-const PageLoader = () => (
-  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--brand-primary)' }}>
-    <div style={{ color: 'white', fontFamily: 'monospace', fontSize: '1.2rem' }}>INITIALIZING OUTPOST...</div>
-  </div>
-);
+const PageLoader = () => <LoadingScreen />;
 
 // Wrapper for named exports like NotFoundPage
 const NotFoundPage = lazy(() => import('./components/ui/404-page-not-found').then(module => ({ default: module.NotFoundPage })));
