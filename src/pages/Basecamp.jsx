@@ -67,6 +67,7 @@ import ScoutControlDeck from '../components/ScoutControlDeck';
 import Discover from '../components/Discover';
 import ThemeController from '../components/ThemeController';
 import AnimatedMesh from '../components/AnimatedMesh';
+import FrostCursorEffect from '../components/FrostCursorEffect';
 import MemberDrawer from '../components/MemberDrawer';
 import AttachmentPopover from '../components/chat/AttachmentPopover';
 import AIOperations from '../components/settings/AIOperations';
@@ -2205,6 +2206,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
   return (
     <div className={`outpost-app-wrapper${activeCampsite?.censorshipEnabled ? ' censorship-active-border' : ''}`}>
       {!activeTheme?.isDynamic && <AnimatedMesh />}
+      <FrostCursorEffect />
       {activeTheme?.isDynamic && activeTheme?.id.startsWith('gradient-bars') && (
         <div style={{ opacity: 0.15, position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0 }}>
           <GradientBars 

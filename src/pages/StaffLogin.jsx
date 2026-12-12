@@ -74,6 +74,9 @@ export default function StaffLogin() {
           continue;
         }
         if (requestError.status === 403) throw new Error('Staff sign-in failed. Check the authorized account and retry.');
+        if (requestError.status === 429) throw new Error('Too many staff sign-in attempts. Wait a few minutes, then retry.');
+        if (requestError.status >= 500) throw new Error('Staff security is temporarily unavailable. Please retry shortly.');
+        if (requestError.status === 401) throw new Error('Your Google session could not be verified. Choose Google sign-in and try again.');
         throw new Error('Could not verify staff sign-in. Please retry.');
       }
     }
@@ -135,12 +138,11 @@ export default function StaffLogin() {
         body: JSON.stringify({ turnstileToken: captchaToken }),
       });
       if (!challenge.ok) throw new Error('Security verification failed. Complete the check again.');
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.access_token) {
-        await beginSecondFactor(session, session.user);
-        setBusy(false);
-        return;
-      }
+      // Always run Google OAuth here. Reusing an existing Supabase session can
+      // silently authenticate a different regular-user account and skip the
+      // account chooser, which sends staff back to this page after the check.
+      sessionStorage.removeItem('outpost_staff_primary_pending');
+      sessionStorage.removeItem('outpost_staff_mfa_pending');
       sessionStorage.setItem('outpost_staff_oauth_pending', 'true');
       localStorage.setItem('oauth_in_progress', 'true');
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
@@ -149,6 +151,8 @@ export default function StaffLogin() {
       });
       if (oauthError) throw oauthError;
     } catch (err) {
+      sessionStorage.removeItem('outpost_staff_oauth_pending');
+      localStorage.removeItem('oauth_in_progress');
       setError(err.message === 'Security verification failed. Complete the check again.' ? err.message : 'Sign-in failed. Please try again.');
       setCaptchaToken(''); setCaptchaKey((current) => current + 1); setBusy(false);
     }
