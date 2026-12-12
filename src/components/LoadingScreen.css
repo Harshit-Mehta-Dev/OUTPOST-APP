@@ -2,27 +2,117 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: #0d0d0f; /* Dark neutral background */
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  min-height: 100svh;
+  background: #fff;
   display: flex;
-  flex-direction: column;
   justify-content: center;
   align-items: center;
   z-index: 9999;
   overflow: hidden;
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  box-sizing: border-box;
 }
 
-.loading-bg-image {
+.loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  transform: translateY(-1.5vh);
+}
+
+.loading-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(190px, 54vw, 244px);
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+
+.loading-logo {
+  position: relative;
+  z-index: 2;
+  width: clamp(136px, 38vw, 180px);
+  height: clamp(136px, 38vw, 180px);
+  object-fit: contain;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(25, 31, 40, 0.10);
+  animation: loading-logo-float 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.loading-emblem-halo,
+.loading-emblem-ripple {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  /* Using cover ensures the image completely fills the screen with no black bars */
-  background-size: cover; 
-  background-position: center top; /* Shifted top to ensure campfire is visible */
-  background-repeat: no-repeat;
+  inset: 18px;
+  border: 1px solid rgba(234, 88, 12, 0.18);
+  border-radius: 32px;
+  pointer-events: none;
+}
+
+.loading-emblem-halo {
+  z-index: 1;
+  background: radial-gradient(circle, rgba(234, 88, 12, 0.08), rgba(234, 88, 12, 0) 68%);
+  animation: loading-halo-breathe 3.2s ease-in-out infinite;
+}
+
+.loading-emblem-ripple {
   z-index: 0;
-  transform-origin: top center; /* Ensures zoom effect keeps top in view */
+  animation: loading-ripple 2.8s ease-out infinite;
+}
+
+.loading-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #667085;
+  font: 700 0.78rem/1 monospace;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+}
+
+.loading-status-dots { display: inline-flex; gap: 4px; }
+.loading-status-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ea580c;
+  opacity: 0.3;
+  animation: loading-dot 1.2s ease-in-out infinite;
+}
+.loading-status-dots i:nth-child(2) { animation-delay: 0.16s; }
+.loading-status-dots i:nth-child(3) { animation-delay: 0.32s; }
+
+@keyframes loading-logo-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-5px) scale(1.018); }
+}
+
+@keyframes loading-halo-breathe {
+  0%, 100% { transform: scale(0.96); opacity: 0.55; }
+  50% { transform: scale(1.05); opacity: 1; }
+}
+
+@keyframes loading-ripple {
+  0% { transform: scale(0.82); opacity: 0; }
+  18% { opacity: 0.8; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+@keyframes loading-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-logo,
+  .loading-emblem-halo,
+  .loading-emblem-ripple,
+  .loading-status-dots i { animation: none !important; }
 }

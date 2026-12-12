@@ -2,61 +2,25 @@ import React from 'react';
 import { motion } from 'motion/react';
 import './LoadingScreen.css';
 import loadingBg from '../assets/outpost_loading_bg.png';
-import { ShaderAnimation } from './ui/shader-animation';
 
 const LoadingScreen = () => {
   return (
-    <div className="loading-screen">
-      <ShaderAnimation />
-      
-      {/* Centered Logo with pulsing animation */}
+    <div className="loading-screen" role="status" aria-live="polite" aria-label="Connecting to Outpost">
       <motion.div
-        style={{
-          zIndex: 10,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="loading-content"
+        initial={{ opacity: 0, y: 12, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
       >
-        <motion.img 
-          src={loadingBg} 
-          alt="Outpost Logo" 
-          style={{ 
-            width: '180px', 
-            height: '180px',
-            objectFit: 'contain',
-            borderRadius: '24px',
-            backgroundColor: 'rgba(255, 255, 255, 1)'
-          }}
-          animate={{
-            scale: [1, 1.05, 1],
-            boxShadow: ['0 0 0px rgba(255,255,255,0)', '0 0 30px rgba(255,255,255,0.4)', '0 0 0px rgba(255,255,255,0)']
-          }}
-          transition={{
-            duration: 1.5,
-            repeat: Infinity,
-            ease: "easeInOut"
-          }}
-        />
-        <motion.div 
-          style={{
-            marginTop: '24px',
-            color: 'white',
-            fontSize: '1.25rem',
-            fontWeight: '600',
-            letterSpacing: '0.3em',
-            textShadow: '0 0 10px rgba(255, 255, 255, 0.5)',
-            fontFamily: 'monospace'
-          }}
-          animate={{ opacity: [0.4, 1, 0.4] }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-        >
-          CONNECTING
-        </motion.div>
+        <div className="loading-emblem">
+          <span className="loading-emblem-halo" aria-hidden="true" />
+          <span className="loading-emblem-ripple" aria-hidden="true" />
+          <img className="loading-logo" src={loadingBg} alt="Outpost watchtower logo" />
+        </div>
+        <div className="loading-status" aria-hidden="true">
+          <span>CONNECTING</span>
+          <span className="loading-status-dots"><i /><i /><i /></span>
+        </div>
       </motion.div>
     </div>
   );

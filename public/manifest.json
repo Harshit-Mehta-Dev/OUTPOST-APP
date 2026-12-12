@@ -4,7 +4,7 @@
   "description": "A tactical, secure, and modern communication platform for technical teams and gaming squads.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0F172A",
+  "background_color": "#FFFFFF",
   "theme_color": "#ea580c",
   "icons": [
     {
