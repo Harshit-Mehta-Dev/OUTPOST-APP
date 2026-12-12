@@ -43,8 +43,7 @@
   border-radius: 24px;
   background: #fff;
   box-shadow: 0 10px 30px rgba(25, 31, 40, 0.10);
-  animation: loading-logo-float 3.2s ease-in-out infinite;
-  will-change: transform;
+  animation: none;
 }
 
 .loading-emblem-halo,
@@ -59,12 +58,12 @@
 .loading-emblem-halo {
   z-index: 1;
   background: radial-gradient(circle, rgba(234, 88, 12, 0.08), rgba(234, 88, 12, 0) 68%);
-  animation: loading-halo-breathe 3.2s ease-in-out infinite;
+  animation: none;
 }
 
 .loading-emblem-ripple {
   z-index: 0;
-  animation: loading-ripple 2.8s ease-out infinite;
+  animation: none;
 }
 
 .loading-status {
@@ -84,7 +83,7 @@
   border-radius: 50%;
   background: #ea580c;
   opacity: 0.3;
-  animation: loading-dot 1.2s ease-in-out infinite;
+  animation: none;
 }
 .loading-status-dots i:nth-child(2) { animation-delay: 0.16s; }
 .loading-status-dots i:nth-child(3) { animation-delay: 0.32s; }
@@ -108,6 +107,20 @@
 @keyframes loading-dot {
   0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* Keep the desktop loader still. The animated launch treatment is phone-only. */
+@media (max-width: 768px) {
+  .loading-content { animation: loading-enter 560ms cubic-bezier(.22, 1, .36, 1) both; }
+  .loading-logo { animation: loading-logo-float 3.2s ease-in-out infinite; will-change: transform; }
+  .loading-emblem-halo { animation: loading-halo-breathe 3.2s ease-in-out infinite; }
+  .loading-emblem-ripple { animation: loading-ripple 2.8s ease-out infinite; }
+  .loading-status-dots i { animation: loading-dot 1.2s ease-in-out infinite; }
+}
+
+@keyframes loading-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.96); }
+  to { opacity: 1; transform: translateY(-1.5vh) scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

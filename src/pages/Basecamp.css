@@ -2215,6 +2215,8 @@
 .dev-menu-container:focus-within .system-tools-icon-open,
 .system-tools-icon.is-open .system-tools-icon-open { opacity: 1; transform: scale(1) rotate(0); }
 
+.chill-preview-icon { animation: chill-note-bob 2.4s ease-in-out infinite; }
+
 .chill-zone-icon,
 .chill-preview-icon,
 .chill-zone-main-icon { transition: transform 220ms ease, filter 220ms ease; }
