@@ -47,6 +47,9 @@ import {
   Info,
   MapPin,
   Music,
+  ListMusic,
+  Package,
+  PackageOpen,
   Square,
   Star,
   Forward
@@ -2563,8 +2566,10 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                 }}
                 className={`theme-trigger-btn ${activeChannel === 'Chill-Zone' ? 'active music-active' : ''}`}
                 title="Chill Zone (Spotify)"
+                aria-label="Open Chill Zone music"
+                aria-pressed={activeChannel === 'Chill-Zone'}
               >
-                <Music size={18} />
+                <ListMusic size={18} className="chill-zone-icon" aria-hidden="true" />
               </button>
             </div>
 
@@ -2612,7 +2617,10 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                 aria-expanded={isDevMenuOpen}
                 aria-controls="system-tools-drawer"
               >
-                <Target size={18} className={isDevMenuOpen ? '' : 'animate-pulse'} />
+                <span className={`system-tools-icon ${isDevMenuOpen ? 'is-open' : ''}`} aria-hidden="true">
+                  <Package size={19} className="system-tools-icon-closed" />
+                  <PackageOpen size={19} className="system-tools-icon-open" />
+                </span>
               </button>
 
               <AnimatePresence>

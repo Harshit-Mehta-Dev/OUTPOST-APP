@@ -2168,6 +2168,49 @@
 }
 
 /* Phone system tools: a fixed horizontal drawer that stays inside the viewport. */
+.system-tools-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.system-tools-icon svg {
+  grid-area: 1 / 1;
+  transition: opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
+}
+
+.system-tools-icon-open {
+  opacity: 0;
+  transform: scale(.72) rotate(-12deg);
+}
+
+.system-tools-icon-closed { opacity: 1; transform: scale(1); }
+
+.dev-menu-container:hover .system-tools-icon-closed,
+.dev-menu-container:focus-within .system-tools-icon-closed,
+.system-tools-icon.is-open .system-tools-icon-closed { opacity: 0; transform: scale(.72) rotate(12deg); }
+
+.dev-menu-container:hover .system-tools-icon-open,
+.dev-menu-container:focus-within .system-tools-icon-open,
+.system-tools-icon.is-open .system-tools-icon-open { opacity: 1; transform: scale(1) rotate(0); }
+
+.chill-zone-icon { transition: transform 220ms ease, filter 220ms ease; }
+.top-bar-right > div:hover .chill-zone-icon,
+.top-bar-right > div:focus-within .chill-zone-icon,
+.theme-trigger-btn.music-active .chill-zone-icon {
+  transform: translateY(-1px) rotate(-7deg) scale(1.08);
+  filter: drop-shadow(0 0 5px rgba(var(--brand-primary), .48));
+}
+
+.theme-trigger-btn.music-active .chill-zone-icon { animation: chill-note-bob 1.8s ease-in-out infinite; }
+
+@keyframes chill-note-bob {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-2px) rotate(5deg); }
+}
+
 @media (max-width: 768px) {
   .dev-menu-dropdown {
     position: fixed !important;
@@ -2195,6 +2238,11 @@
     height: 44px;
     min-height: 44px;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-tools-icon svg,
+  .chill-zone-icon { transition: none !important; animation: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
