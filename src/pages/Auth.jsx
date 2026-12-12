@@ -74,36 +74,16 @@ const Auth = () => {
             let session;
             // The auth state listener can publish the user just before the
             // persisted session becomes readable. Briefly retry that read.
-            for (let attempt = 0; attempt < 5; attempt += 1) {
+            for (let attempt = 0; attempt < 10; attempt += 1) {
               const result = await supabase.auth.getSession();
               session = result.data?.session;
               if (session?.access_token) break;
-              await new Promise((resolve) => setTimeout(resolve, 200));
+              await new Promise((resolve) => setTimeout(resolve, 300));
             }
             if (!session?.access_token) throw new Error('Sign-in failed. Please try again.');
-            let accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
-            if (accessToken.split('.').length !== 3) {
-              throw new Error('Sign-in failed. Please try again.');
-            }
-            const coreApi = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
-            const checkStaffAccess = (token) => fetch(`${coreApi}/api/admin/access`, {
-              headers: { Authorization: `Bearer ${token}` },
-              cache: 'no-store',
-            });
-            let response = await checkStaffAccess(accessToken);
-            if (response.status === 401 && session.refresh_token) {
-              const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession({ refresh_token: session.refresh_token });
-              const refreshedToken = refreshed?.session?.access_token;
-              if (!refreshError && refreshedToken && refreshedToken.split('.').length === 3) {
-                accessToken = refreshedToken;
-                response = await checkStaffAccess(accessToken);
-              }
-            }
-            const access = await response.json().catch(() => ({}));
-            if (!response.ok || !['admin', 'developer'].includes(access.role)) {
-              if (response.status === 403) throw new Error('Sign-in failed. Please retry or confirm staff access.');
-              throw new Error('Sign-in failed. Please try again.');
-            }
+            // The staff page performs the one authoritative server allowlist
+            // check and MFA challenge. Avoid checking the same session twice
+            // during OAuth callback, when Supabase may still be restoring it.
             sessionStorage.removeItem('outpost_staff_oauth_pending');
             sessionStorage.setItem('outpost_staff_primary_pending', 'true');
             setIsLoading(false);

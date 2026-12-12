@@ -30,10 +30,16 @@ router.use(requireAuth);
 router.get('/access', (req, res) => {
   res.set('Cache-Control', 'no-store');
   const role = getStaffRole(req.user?.email);
-  if (!role) return res.status(403).json({ error: 'This account is not on the server staff allowlist.' });
+  if (!role) {
+    console.warn('[Staff auth] Sign-in denied: authenticated account is not on the staff allowlist.');
+    return res.status(403).json({ error: 'This account is not authorized for staff tools.' });
+  }
   StaffMfa.findOne({ email: req.user.email.toLowerCase() }).select('+encryptedTotpSecret').lean()
     .then((record) => res.json({ role, mfaEnabled: Boolean(record?.encryptedTotpSecret && record?.enabledAt) }))
-    .catch(() => res.status(503).json({ error: 'Staff security is temporarily unavailable.' }));
+    .catch((error) => {
+      console.error('[Staff auth] MFA status lookup failed:', error.name || 'DatabaseError');
+      res.status(503).json({ error: 'Staff security is temporarily unavailable.' });
+    });
 });
 
 router.post('/mfa/setup', staffMfaLimiter, async (req, res) => {

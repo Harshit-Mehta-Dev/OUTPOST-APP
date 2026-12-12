@@ -39,7 +39,11 @@ export default function StaffLogin() {
       cache: 'no-store',
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Staff verification failed. Please try again.');
+    if (!response.ok) {
+      const requestError = new Error(data.error || 'Staff verification failed. Please try again.');
+      requestError.status = response.status;
+      throw requestError;
+    }
     return data;
   }, []);
 
@@ -47,11 +51,35 @@ export default function StaffLogin() {
     if (!session?.access_token || !user?.email) throw new Error('Sign-in failed. Please try again.');
     const accessToken = String(session.access_token).trim().replace(/^(?:Bearer\s+)+/i, '');
     if (accessToken.split('.').length !== 3) throw new Error('Sign-in failed. Please try again.');
+    let activeSession = { ...session, access_token: accessToken };
     let access;
-    try { access = await request('/api/admin/access', { ...session, access_token: accessToken }); }
-    catch { throw new Error('Staff sign-in failed. Check the authorized account and retry.'); }
+    let refreshedOnce = false;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        access = await request('/api/admin/access', activeSession);
+        break;
+      } catch (requestError) {
+        if (requestError.status === 401 && activeSession.refresh_token && !refreshedOnce) {
+          refreshedOnce = true;
+          const refreshed = await supabase.auth.refreshSession({ refresh_token: activeSession.refresh_token });
+          if (!refreshed.error && refreshed.data?.session?.access_token) {
+            activeSession = refreshed.data.session;
+            continue;
+          }
+          throw new Error('Sign-in session expired. Please choose Google sign-in again.');
+        }
+        const retryable = !requestError.status || requestError.status === 429 || requestError.status >= 500;
+        if (retryable && attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)));
+          continue;
+        }
+        if (requestError.status === 403) throw new Error('Staff sign-in failed. Check the authorized account and retry.');
+        throw new Error('Could not verify staff sign-in. Please retry.');
+      }
+    }
+    if (!access) throw new Error('Could not verify staff sign-in. Please retry.');
     if (!['admin', 'developer'].includes(access.role)) throw new Error('Staff sign-in failed. Check the authorized account and retry.');
-    setCandidate({ session: { ...session, access_token: accessToken }, user, role: access.role });
+    setCandidate({ session: activeSession, user, role: access.role });
     sessionStorage.setItem('outpost_staff_mfa_pending', 'true');
     setCode('');
     setError('');
@@ -60,7 +88,7 @@ export default function StaffLogin() {
       setPhase('verify');
       return;
     }
-    const setup = await request('/api/admin/mfa/setup', { ...session, access_token: accessToken }, {});
+    const setup = await request('/api/admin/mfa/setup', activeSession, {});
     setEnrollment(setup);
     setPhase('enroll');
   }, [request]);
