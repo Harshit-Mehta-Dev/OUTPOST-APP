@@ -14,6 +14,30 @@ import VideoSection from '../components/landing/VideoSection';
 import bgImg from '../assets/outpost_loading_bg.png';
 import './Landing.css';
 
+const landingFlakes = Array.from({ length: 26 }, (_, index) => {
+  const random = (salt) => {
+    const value = Math.sin((index + 1) * salt) * 10000;
+    return value - Math.floor(value);
+  };
+  const duration = 18 + random(12.9898) * 22;
+  return {
+    '--flake-x': `${random(78.233) * 100}%`,
+    '--flake-size': `${9 + random(39.425) * 13}px`,
+    '--flake-duration': `${duration}s`,
+    '--flake-delay': `${random(54.321) * -duration}s`,
+    '--flake-drift': `${(random(91.17) - 0.5) * 150}px`,
+    '--flake-opacity': `${0.16 + random(63.77) * 0.34}`,
+  };
+});
+
+const FlakeField = ({ className = '' }) => (
+  <div className={`landing-flake-field ${className}`} aria-hidden="true">
+    {landingFlakes.map((style, index) => (
+      <span key={index} className="landing-flake" style={style}>❄</span>
+    ))}
+  </div>
+);
+
 const SectionBlendDivider = () => (
   <div style={{
     width: '100%',
@@ -122,6 +146,7 @@ const PortalHero = () => {
 
         <div ref={panelLeftRef} className="lp-portal-panel lp-portal-panel--left" />
         <div ref={panelRightRef} className="lp-portal-panel lp-portal-panel--right" />
+        <FlakeField className="landing-flake-field--portal" />
 
         <span ref={dotAmberRef} className="lp-portal-dot lp-portal-dot--amber" />
         <span ref={dotTealRef} className="lp-portal-dot lp-portal-dot--teal" />
@@ -155,8 +180,9 @@ const Landing = () => {
   }, [isLegalView]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-      <div style={{ flexGrow: 1 }}>
+    <div className="landing-page-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <FlakeField />
+      <div className="landing-page-content" style={{ flexGrow: 1 }}>
         {isLegalView ? (
           <LegalHub />
         ) : (
