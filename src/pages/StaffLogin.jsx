@@ -50,6 +50,7 @@ export default function StaffLogin() {
     }
 
     localStorage.setItem('outpost_token', accessToken);
+    localStorage.setItem('outpost_staff_mode', 'true');
     localStorage.setItem('outpost_user', JSON.stringify({
       id: user.id,
       email: user.email,

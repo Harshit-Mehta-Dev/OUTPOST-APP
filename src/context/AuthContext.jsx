@@ -11,14 +11,15 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     let mounted = true;
     
-    // Safety fallback timer: Ensure UI ALWAYS loads even if Supabase DNS fails or hangs
+    // Give Supabase time to restore its persisted session on slow mobile/PWA
+    // startup before ProtectedRoute decides whether to redirect to sign-in.
     const safetyTimer = setTimeout(() => {
       if (mounted && loading) {
-        console.warn('[AuthContext] Supabase auth timed out (offline or paused). Releasing UI render lock.');
+        console.warn('[AuthContext] Supabase session restore timed out. Releasing UI render lock.');
         setSupabaseOffline(true);
         setLoading(false);
       }
-    }, 1200);
+    }, 8000);
 
     // Check active sessions
     if (supabase && supabase.auth) {

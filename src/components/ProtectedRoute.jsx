@@ -15,7 +15,8 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!user) {
-    return <Navigate to="/auth" state={{ from: location }} replace />;
+    const staffMode = localStorage.getItem('outpost_staff_mode') === 'true';
+    return <Navigate to={staffMode ? '/staff-login' : '/auth'} state={{ from: location }} replace />;
   }
 
   return children;

@@ -106,6 +106,7 @@ const Auth = () => {
             }
             sessionStorage.removeItem('outpost_staff_oauth_pending');
             localStorage.setItem('outpost_token', accessToken);
+            localStorage.setItem('outpost_staff_mode', 'true');
             localStorage.setItem('outpost_user', JSON.stringify({
               id: supabaseUser.id,
               email: supabaseUser.email,

@@ -442,13 +442,58 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
 
   useEffect(() => {
     let active = true;
-    const token = localStorage.getItem('outpost_token');
-    if (!token) { setStaffRole(null); return undefined; }
     const apiBase = import.meta.env.VITE_CORE_API_URL || (import.meta.env.PROD ? 'https://outpost-app.onrender.com' : 'http://localhost:5002');
-    fetch(`${apiBase}/api/admin/access`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
-      .then((response) => response.ok ? response.json() : null)
-      .then((access) => { if (active) setStaffRole(access?.role || null); })
-      .catch(() => { if (active) setStaffRole(null); });
+
+    const restoreStaffRole = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        let session = data?.session;
+        if (!session?.access_token) {
+          if (active) setStaffRole(null);
+          return;
+        }
+
+        // Supabase persists and refreshes the login session; always use its
+        // current token instead of an expired token left in app localStorage.
+        if (session.expires_at && session.expires_at * 1000 <= Date.now() + 30_000) {
+          const { data: refreshed, error } = await supabase.auth.refreshSession();
+          if (!error && refreshed?.session?.access_token) session = refreshed.session;
+        }
+
+        let token = session.access_token;
+        const checkAccess = (value) => fetch(`${apiBase}/api/admin/access`, {
+          headers: { Authorization: `Bearer ${value}` },
+          cache: 'no-store',
+        });
+        let response = await checkAccess(token);
+        if (response.status === 401) {
+          const { data: refreshed, error } = await supabase.auth.refreshSession();
+          if (!error && refreshed?.session?.access_token) {
+            session = refreshed.session;
+            token = session.access_token;
+            response = await checkAccess(token);
+          }
+        }
+
+        if (response.ok) {
+          const access = await response.json();
+          localStorage.setItem('outpost_token', token);
+          localStorage.setItem('outpost_staff_mode', 'true');
+          if (active) setStaffRole(access?.role || null);
+        } else if (response.status === 403) {
+          localStorage.removeItem('outpost_staff_mode');
+          if (active) setStaffRole(null);
+        } else if (active) {
+          // A temporary API/network failure should not silently downgrade a
+          // restored staff session to a normal user session.
+          setStaffRole(null);
+        }
+      } catch {
+        if (active) setStaffRole(null);
+      }
+    };
+
+    restoreStaffRole();
     return () => { active = false; };
   }, [currentUser?.id, currentUser?.email]);
 
@@ -2123,6 +2168,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
     localStorage.removeItem('outpost_campsites');
     localStorage.removeItem('outpost_messages');
     localStorage.removeItem('oauth_in_progress');
+    localStorage.removeItem('outpost_staff_mode');
     try {
       await supabase.auth.signOut();
     } catch (e) {
