@@ -12,6 +12,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="format-detection" content="telephone=no" />
+    <style>
+      #phone-launch-splash { display: none; }
+      @media (max-width: 768px), (pointer: coarse) and (max-width: 900px) {
+        #phone-launch-splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; overflow: hidden; background: #fff; opacity: 1; transition: opacity 320ms ease; }
+        #phone-launch-splash.is-leaving { opacity: 0; pointer-events: none; }
+        .phone-launch-emblem { position: relative; display: grid; place-items: center; width: 184px; height: 184px; }
+        .phone-launch-emblem::before, .phone-launch-emblem::after { content: ''; position: absolute; inset: 8px; border: 1px solid rgba(234,88,12,.14); border-radius: 30px; pointer-events: none; }
+        .phone-launch-emblem::before { animation: phone-launch-halo 2.2s ease-in-out infinite; }
+        .phone-launch-emblem::after { animation: phone-launch-ripple 2.6s ease-out infinite; }
+        .phone-launch-emblem img { position: relative; z-index: 1; width: 148px; height: 148px; object-fit: contain; border-radius: 24px; background: white; box-shadow: 0 8px 26px rgba(25,31,40,.09); animation: phone-launch-logo 2.4s ease-in-out infinite; }
+        @keyframes phone-launch-logo { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.025); } }
+        @keyframes phone-launch-halo { 0%,100% { transform: scale(.96); opacity: .5; } 50% { transform: scale(1.06); opacity: 1; } }
+        @keyframes phone-launch-ripple { 0% { transform: scale(.82); opacity: 0; } 18% { opacity: .8; } 100% { transform: scale(1.18); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .phone-launch-emblem::before, .phone-launch-emblem::after, .phone-launch-emblem img { animation: none; } }
+      }
+    </style>
     <title>Outpost | Secure Community Basecamp</title>
     <meta name="description" content="Outpost is a tactical, secure, and modern communication platform designed to redefine how technical teams and gaming squads deploy basecamps and manage perimeters." />
     <meta name="keywords" content="outpost, chat, secure communication, gaming squad, basecamp, technical teams, real-time messaging" />
@@ -66,6 +82,9 @@
   </head>
   <body>
     <div id="root"><!--ssr-outlet--></div>
+    <div id="phone-launch-splash" aria-hidden="true">
+      <div class="phone-launch-emblem"><img src="/logo.png" alt="" /></div>
+    </div>
     <script type="module" src="/src/entry-client.jsx"></script>
   </body>
 </html>

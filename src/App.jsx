@@ -49,6 +49,23 @@ function App() {
   const isAdminRoute = location.pathname.startsWith('/admin');
   const hideHeaderFooter = isAppRoute || isInviteRoute || isAdminRoute;
 
+  // Keep the phone-only HTML launch animation visible through the first React
+  // paint so it bridges Android's static PWA splash into the dashboard.
+  useEffect(() => {
+    const splash = document.getElementById('phone-launch-splash');
+    if (!splash) return undefined;
+    if (!window.matchMedia('(max-width: 768px), (pointer: coarse) and (max-width: 900px)').matches) {
+      splash.remove();
+      return undefined;
+    }
+    const fadeTimer = window.setTimeout(() => splash.classList.add('is-leaving'), 1100);
+    const removeTimer = window.setTimeout(() => splash.remove(), 1450);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(removeTimer);
+    };
+  }, []);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       if (isDarkMode) {

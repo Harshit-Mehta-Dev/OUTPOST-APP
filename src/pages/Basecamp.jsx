@@ -2920,7 +2920,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                 onMouseOut={(e) => { e.currentTarget.style.borderColor = 'rgba(29,185,84,0.3)'; e.currentTarget.style.background = 'linear-gradient(135deg, rgba(29,185,84,0.18), rgba(0,0,0,0.4))'; }}
                 title="Go to Chill Zone"
               >
-                <ListMusic size={14} className="chill-preview-icon" style={{ color: '#1db954', flexShrink: 0 }} />
+                <ListMusic size={18} className="chill-preview-icon" style={{ color: '#1db954', flexShrink: 0 }} />
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                   <div style={{ fontSize: '9px', color: '#1db954', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', lineHeight: '1' }}>
                     {isSpotifyLoggedIn ? '♪ Playing' : '♪ Preview'}
