@@ -2892,7 +2892,16 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
             {activeChannel !== 'Chill-Zone' && (
               <div
                 data-tour="chill-zone"
+                role="button"
+                tabIndex={0}
+                aria-label="Open Chill Zone music"
                 onClick={() => setActiveChannel('Chill-Zone')}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setActiveChannel('Chill-Zone');
+                  }
+                }}
                 style={{
                   background: 'linear-gradient(135deg, rgba(29,185,84,0.18), rgba(0,0,0,0.4))',
                   border: '1px solid rgba(29,185,84,0.3)',
@@ -2911,7 +2920,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                 onMouseOut={(e) => { e.currentTarget.style.borderColor = 'rgba(29,185,84,0.3)'; e.currentTarget.style.background = 'linear-gradient(135deg, rgba(29,185,84,0.18), rgba(0,0,0,0.4))'; }}
                 title="Go to Chill Zone"
               >
-                <Music size={12} style={{ color: '#1db954', flexShrink: 0, animation: 'pulse 2s ease-in-out infinite' }} />
+                <ListMusic size={14} className="chill-preview-icon" style={{ color: '#1db954', flexShrink: 0 }} />
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                   <div style={{ fontSize: '9px', color: '#1db954', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', lineHeight: '1' }}>
                     {isSpotifyLoggedIn ? '♪ Playing' : '♪ Preview'}
@@ -3047,7 +3056,7 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ padding: '8px', background: 'rgba(29, 185, 84, 0.15)', borderRadius: '12px' }}>
-                  <Music size={24} style={{ color: '#1db954' }} />
+                  <ListMusic size={24} className="chill-zone-main-icon" style={{ color: '#1db954' }} />
                 </div>
                 <div>
                   <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#fff', fontWeight: 800 }}>Spotify Chill Zone</h2>
