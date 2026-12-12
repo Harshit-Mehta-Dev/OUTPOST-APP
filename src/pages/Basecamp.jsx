@@ -2608,6 +2608,9 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                 className={`theme-trigger-btn ${isDevMenuOpen ? 'active' : ''}`}
                 style={isDevMenuOpen ? { background: 'var(--accent-primary)', color: 'white', borderColor: 'var(--accent-primary)' } : undefined}
                 title="System Tools"
+                aria-label="System tools"
+                aria-expanded={isDevMenuOpen}
+                aria-controls="system-tools-drawer"
               >
                 <Target size={18} className={isDevMenuOpen ? '' : 'animate-pulse'} />
               </button>
@@ -2622,6 +2625,9 @@ const Basecamp = ({ isDarkMode, toggleTheme }) => {
                     />
                     <motion.div
                       className="dev-menu-dropdown"
+                      id="system-tools-drawer"
+                      role="group"
+                      aria-label="System tools"
                       initial={{ opacity: 0, scale: 0.92, y: -8 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.92, y: -8 }}

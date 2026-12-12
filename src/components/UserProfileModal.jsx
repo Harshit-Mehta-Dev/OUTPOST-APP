@@ -18,6 +18,8 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
   const [username, setUsername] = useState(user?.username || '');
   const [profilePictureUrl, setProfilePictureUrl] = useState(user?.profilePictureUrl || '');
   const [isSaving, setIsSaving] = useState(false);
+  const [isImageProcessing, setIsImageProcessing] = useState(false);
+  const [profileError, setProfileError] = useState('');
   
   // Security State
   const [isSecurityOpen, setIsSecurityOpen] = useState(false);
@@ -71,7 +73,9 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
           .catch(() => {}); // silent fail — show stale data if offline
       }
     }
-  }, [user, isOpen]);
+  // Rehydrate when opening or switching accounts. Parent updates to XP/level
+  // must not overwrite an image the user has just selected.
+  }, [isOpen, user?.email]);
 
   if (!isOpen) return null;
 
@@ -113,19 +117,50 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
   };
 
   const handleImageUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      // 1. Instantly show it via object URL
-      const tempUrl = URL.createObjectURL(file);
-      setProfilePictureUrl(tempUrl);
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setProfileError('');
 
-      // 2. Convert to Base64 for saving
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfilePictureUrl(reader.result); // Overwrite temp with Base64
-      };
-      reader.readAsDataURL(file);
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setProfileError('Choose a JPG, PNG, or WebP image.');
+      return;
     }
+    if (file.size > 8 * 1024 * 1024) {
+      setProfileError('Choose an image smaller than 8 MB.');
+      return;
+    }
+
+    setIsImageProcessing(true);
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      try {
+        const maxDimension = 512;
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Image processing is unavailable in this browser.');
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const compactImage = canvas.toDataURL('image/webp', 0.82);
+        if (compactImage.length > 1_350_000) throw new Error('This image could not be compressed enough. Choose a smaller image.');
+        setProfilePictureUrl(compactImage);
+      } catch (error) {
+        setProfileError(error.message || 'Could not process this image. Please try another one.');
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+        setIsImageProcessing(false);
+      }
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setIsImageProcessing(false);
+      setProfileError('Could not read this image. Please try another file.');
+    };
+    image.src = objectUrl;
   };
 
   // Password Strength Logic
@@ -145,10 +180,11 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
 
   const strength = getPasswordStrength(newPassword);
 
-  const isSaveDisabled = isSaving || 
+  const isSaveDisabled = isSaving || isImageProcessing ||
     (newPassword && (newPassword !== confirmPassword || newPassword.length < 8));
 
   const handleSave = async () => {
+    setProfileError('');
     setIsSaving(true);
     try {
       const payload = {
@@ -169,8 +205,8 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
       });
 
       if (!res.ok) {
-        const errData = await res.json();
-        throw new Error(errData.error || 'Failed to update profile');
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || errData.message || 'Failed to update profile. Please try again.');
       }
 
       const updatedUser = await res.json();
@@ -183,18 +219,7 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
       setConfirmPassword('');
       setIsSecurityOpen(false);
     } catch (err) {
-      console.warn("Backend offline, updating profile locally:", err);
-      // Fallback: update localStorage and state directly to keep app functional
-      const userStr = localStorage.getItem('outpost_user');
-      if (userStr) {
-        try {
-          const user = JSON.parse(userStr);
-          user.profilePictureUrl = profilePictureUrl;
-          localStorage.setItem('outpost_user', JSON.stringify(user));
-          onSave(user); // update parent state
-          onClose();
-        } catch(e) {}
-      }
+      setProfileError(err.message || 'Could not save your profile. Check your connection and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -229,7 +254,16 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
               <div className="profile-preview-section">
                 <div 
                   className="interactive-avatar-container"
-                  onClick={() => fileInputRef.current.click()}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Upload a custom profile image"
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
                 >
                   <div className="large-avatar-preview interactive-avatar">
                     {profilePictureUrl ? (
@@ -250,6 +284,7 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
                     onChange={handleImageUpload}
                   />
                 </div>
+                <p className="avatar-upload-hint">{isImageProcessing ? 'Preparing image…' : 'Tap the avatar to choose a JPG, PNG, or WebP image (up to 8 MB). It will be resized for your profile.'}</p>
                 <div className="profile-stats">
                   <div className="stat-badge">
                     <Award size={16} />
@@ -408,6 +443,7 @@ const UserProfileModal = ({ isOpen, onClose, user, onSave, onFreshData }) => {
             </div>
 
             <div className="profile-footer">
+              {profileError && <div className="profile-save-error" role="alert">{profileError}</div>}
               <button className="btn-secondary" onClick={onClose}>Cancel</button>
               <button 
                 className={`btn-primary flex-center ${isSaveDisabled ? 'disabled' : ''}`} 

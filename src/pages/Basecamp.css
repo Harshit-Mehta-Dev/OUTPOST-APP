@@ -2167,6 +2167,36 @@
   .mobile-drawer-content { width: min(94vw, 360px); }
 }
 
+/* Phone system tools: a fixed horizontal drawer that stays inside the viewport. */
+@media (max-width: 768px) {
+  .dev-menu-dropdown {
+    position: fixed !important;
+    top: calc(62px + var(--sat, 0px)) !important;
+    left: max(8px, env(safe-area-inset-left)) !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    width: auto !important;
+    max-width: 460px;
+    max-height: calc(var(--visual-height, 100dvh) - 78px - var(--sat, 0px) - var(--sab, 0px));
+    overflow-y: auto;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+    grid-auto-flow: row;
+    justify-items: center;
+    align-items: center;
+    gap: 8px !important;
+    margin-inline: auto;
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  .dev-menu-dropdown .theme-trigger-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .campsite-item,
   .expedition-item,
