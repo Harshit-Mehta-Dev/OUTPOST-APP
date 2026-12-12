@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const rateLimit = require('express-rate-limit');
 const User = require('../models/User');
 const Campsite = require('../models/Campsite');
@@ -12,7 +13,7 @@ const StaffMfa = require('../models/StaffMfa');
 const speakeasy = require('speakeasy');
 const QRCode = require('qrcode');
 const crypto = require('crypto');
-const { encryptSecret, decryptSecret, signStaffMfaToken } = require('../utils/staffMfa');
+const { encryptSecret, decryptSecret, signStaffMfaToken, isStaffMfaConfigured } = require('../utils/staffMfa');
 
 const staffCaptchaLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false });
 const staffMfaLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 8, standardHeaders: true, legacyHeaders: false });
@@ -46,6 +47,18 @@ router.post('/mfa/setup', staffMfaLimiter, async (req, res) => {
   try {
     const email = String(req.user?.email || '').trim().toLowerCase();
     if (!getStaffRole(email)) return res.status(403).json({ error: 'Staff access is not authorized.' });
+    if (!isStaffMfaConfigured()) {
+      return res.status(503).json({
+        code: 'STAFF_MFA_CONFIG_MISSING',
+        error: 'Staff authenticator setup needs a strong JWT_SECRET configured on the Render API service.',
+      });
+    }
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        code: 'STAFF_MFA_DATABASE_UNAVAILABLE',
+        error: 'Staff authenticator storage is temporarily unavailable. Please retry shortly.',
+      });
+    }
     const existing = await StaffMfa.findOne({ email }).select('+encryptedTotpSecret +pendingEncryptedTotpSecret');
     if (existing?.encryptedTotpSecret && existing.enabledAt) return res.status(409).json({ error: 'Authenticator verification is already enabled.', mfaEnabled: true });
 
@@ -60,8 +73,11 @@ router.post('/mfa/setup', staffMfaLimiter, async (req, res) => {
     res.set('Cache-Control', 'no-store');
     return res.json({ qrCode, manualEntryKey: secret.base32 });
   } catch (error) {
-    console.error('[Staff MFA] Enrollment setup failed:', error.message);
-    return res.status(503).json({ error: 'Authenticator setup is temporarily unavailable. Please try again.' });
+    console.error('[Staff MFA] Enrollment setup failed:', error.name || 'Error', error.code || 'NO_ERROR_CODE');
+    return res.status(503).json({
+      code: 'STAFF_MFA_SETUP_FAILED',
+      error: 'Authenticator setup failed on the server. Please retry; if it continues, check the Render API logs for [Staff MFA].',
+    });
   }
 });
 

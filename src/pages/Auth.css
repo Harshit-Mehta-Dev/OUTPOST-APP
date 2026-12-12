@@ -294,6 +294,18 @@
 .staff-password-toggle { position: absolute; top: 37px; right: 12px; display: grid; place-items: center; width: 34px; height: 34px; color: var(--text-secondary); }
 .staff-captcha { display: flex; justify-content: center; min-height: 65px; overflow: hidden; }
 .staff-auth-error { color: #ff8585; text-align: center; font-size: .88rem; }
+.staff-retry-button {
+  align-self: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  color: var(--text-primary);
+  border: 1px solid rgba(var(--brand-primary), .45);
+  border-radius: 10px;
+  background: rgba(var(--brand-primary), .1);
+  cursor: pointer;
+}
+.staff-retry-button:hover:not(:disabled) { background: rgba(var(--brand-primary), .18); }
+.staff-retry-button:disabled { opacity: .62; cursor: wait; }
 .staff-auth-submit { width: 100%; margin-top: 0; }
 .staff-auth-submit:disabled { cursor: not-allowed; opacity: .58; transform: none; box-shadow: none; }
 .staff-auth-or { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: var(--text-secondary); font-size: .78rem; }

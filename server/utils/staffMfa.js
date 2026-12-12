@@ -3,10 +3,17 @@ const jwt = require('jsonwebtoken');
 
 function getKey(purpose) {
   const secret = process.env.JWT_SECRET;
-  if (!secret || secret === 'your_fallback_super_secure_sha256_string_here') {
+  if (!isStaffMfaConfigured()) {
     throw new Error('Staff security is not configured.');
   }
   return crypto.createHmac('sha256', secret).update(`outpost:${purpose}:v1`).digest();
+}
+
+function isStaffMfaConfigured() {
+  const secret = process.env.JWT_SECRET;
+  return typeof secret === 'string'
+    && Buffer.byteLength(secret, 'utf8') >= 32
+    && secret !== 'your_fallback_super_secure_sha256_string_here';
 }
 
 function encryptSecret(value) {
@@ -39,4 +46,4 @@ function verifyStaffMfaToken(token, email, role) {
   return payload.sub === String(email || '').trim().toLowerCase() && payload.role === role;
 }
 
-module.exports = { encryptSecret, decryptSecret, signStaffMfaToken, verifyStaffMfaToken };
+module.exports = { encryptSecret, decryptSecret, signStaffMfaToken, verifyStaffMfaToken, isStaffMfaConfigured };

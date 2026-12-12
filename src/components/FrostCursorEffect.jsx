@@ -37,17 +37,17 @@ export default function FrostCursorEffect() {
         seed = (seed * 16807) % 2147483647;
         return (seed - 1) / 2147483646;
       };
-      const count = width < 700 ? 38 : 68;
+      const count = width < 700 ? 58 : 108;
       frostMarks = Array.from({ length: count }, () => {
         const edge = Math.floor(random() * 4);
-        const depth = 8 + random() * Math.min(74, width * 0.09);
+        const depth = 6 + random() * Math.min(96, width * 0.1);
         return {
           x: edge < 2 ? random() * width : (edge === 2 ? depth : width - depth),
           y: edge >= 2 ? random() * height : (edge === 0 ? depth : height - depth),
-          length: 5 + random() * 18,
+          length: 8 + random() * 30,
           angle: random() * Math.PI * 2,
-          alpha: 0.035 + random() * 0.08,
-          size: 0.6 + random() * 1.1,
+          alpha: 0.075 + random() * 0.15,
+          size: 0.7 + random() * 1.15,
         };
       });
     };
@@ -95,18 +95,27 @@ export default function FrostCursorEffect() {
       context.clearRect(0, 0, width, height);
 
       const edgeSize = Math.min(150, Math.max(72, Math.min(width, height) * 0.16));
-      const edgeGradient = context.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.25, width / 2, height / 2, Math.max(width, height) * 0.72);
-      edgeGradient.addColorStop(0, 'rgba(185, 225, 255, 0)');
-      edgeGradient.addColorStop(0.72, 'rgba(185, 225, 255, 0.012)');
-      edgeGradient.addColorStop(1, 'rgba(185, 225, 255, 0.075)');
-      context.fillStyle = edgeGradient;
+      context.fillStyle = 'rgba(205, 232, 255, 0.012)';
       context.fillRect(0, 0, width, height);
+      const drawEdge = (x1, y1, x2, y2, fill) => {
+        const edgeGradient = context.createLinearGradient(x1, y1, x2, y2);
+        edgeGradient.addColorStop(0, 'rgba(190, 228, 255, 0.17)');
+        edgeGradient.addColorStop(0.55, 'rgba(190, 228, 255, 0.055)');
+        edgeGradient.addColorStop(1, 'rgba(190, 228, 255, 0)');
+        context.fillStyle = edgeGradient;
+        context.fillRect(...fill);
+      };
+      const edgeDepth = Math.min(112, Math.max(68, Math.min(width, height) * 0.14));
+      drawEdge(0, 0, 0, edgeDepth, [0, 0, width, edgeDepth]);
+      drawEdge(0, height, 0, height - edgeDepth, [0, height - edgeDepth, width, edgeDepth]);
+      drawEdge(0, 0, edgeDepth, 0, [0, 0, edgeDepth, height]);
+      drawEdge(width, 0, width - edgeDepth, 0, [width - edgeDepth, 0, edgeDepth, height]);
 
       // Cool, soft corner blooms make the glass effect visible without washing
       // out dashboard text or competing with dynamic campsite themes.
       const cornerGlow = (x, y) => {
         const gradient = context.createRadialGradient(x, y, 0, x, y, edgeSize);
-        gradient.addColorStop(0, 'rgba(207, 238, 255, 0.09)');
+        gradient.addColorStop(0, 'rgba(207, 238, 255, 0.14)');
         gradient.addColorStop(1, 'rgba(207, 238, 255, 0)');
         context.fillStyle = gradient;
         context.fillRect(x - edgeSize, y - edgeSize, edgeSize * 2, edgeSize * 2);

@@ -42,6 +42,7 @@ export default function StaffLogin() {
     if (!response.ok) {
       const requestError = new Error(data.error || 'Staff verification failed. Please try again.');
       requestError.status = response.status;
+      requestError.code = data.code;
       throw requestError;
     }
     return data;
@@ -83,16 +84,17 @@ export default function StaffLogin() {
     if (!access) throw new Error('Could not verify staff sign-in. Please retry.');
     if (!['admin', 'developer'].includes(access.role)) throw new Error('Staff sign-in failed. Check the authorized account and retry.');
     setCandidate({ session: activeSession, user, role: access.role });
-    sessionStorage.setItem('outpost_staff_mfa_pending', 'true');
     setCode('');
     setError('');
     if (access.mfaEnabled) {
       setEnrollment(null);
+      sessionStorage.setItem('outpost_staff_mfa_pending', 'true');
       setPhase('verify');
       return;
     }
     const setup = await request('/api/admin/mfa/setup', activeSession, {});
     setEnrollment(setup);
+    sessionStorage.setItem('outpost_staff_mfa_pending', 'true');
     setPhase('enroll');
   }, [request]);
 
@@ -108,6 +110,8 @@ export default function StaffLogin() {
       if (sessionError || !data?.session) throw new Error('Sign-in failed. Please try again.');
       await beginSecondFactor(data.session, data.session.user);
     }).catch((err) => {
+      sessionStorage.removeItem('outpost_staff_mfa_pending');
+      sessionStorage.removeItem('outpost_staff_primary_pending');
       if (!cancelled) setError(err.message || 'Sign-in failed. Please try again.');
     }).finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; };
@@ -169,9 +173,24 @@ export default function StaffLogin() {
       if (authError) throw authError;
       await beginSecondFactor(data?.session, data?.user);
     } catch (err) {
+      sessionStorage.removeItem('outpost_staff_mfa_pending');
       setError(err?.message === 'Invalid login credentials' ? 'Sign-in failed. Check your credentials or choose Continue with Google.' : (err?.message || 'Sign-in failed. Please try again.'));
       setCaptchaToken(''); setCaptchaKey((current) => current + 1);
     } finally { setBusy(false); }
+  };
+
+  const retryAuthenticator = async () => {
+    if (busy || !candidate?.session) return;
+    setBusy(true);
+    setError('');
+    try {
+      await beginSecondFactor(candidate.session, candidate.user);
+    } catch (err) {
+      sessionStorage.removeItem('outpost_staff_mfa_pending');
+      setError(err.message || 'Authenticator setup failed. Please retry.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleCodeSubmit = async (event) => {
@@ -213,6 +232,7 @@ export default function StaffLogin() {
               <div className="form-group staff-password-group"><label htmlFor="staff-password">Password</label><input id="staff-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} /><button type="button" className="staff-password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
               <div className="staff-captcha" aria-label="Security verification"><Turnstile key={captchaKey} siteKey={TURNSTILE_SITE_KEY} options={{ theme: 'dark', action: 'staff_login' }} onSuccess={setCaptchaToken} onExpire={() => setCaptchaToken('')} onError={() => { setCaptchaToken(''); setError('Security verification is unavailable. Refresh and try again.'); }} /></div>
               {error && <p className="auth-error staff-auth-error" role="alert">{error}</p>}
+              {error && candidate?.session && <button type="button" className="staff-retry-button" onClick={retryAuthenticator} disabled={busy}>{busy ? 'Retrying security setup…' : 'Retry authenticator setup'}</button>}
               <button className="btn-primary auth-submit staff-auth-submit" type="submit" disabled={busy || !captchaToken}>{busy ? 'Checking sign-in…' : 'Continue securely'}</button>
             </form>
             <div className="staff-auth-or"><span>OR</span></div>
@@ -224,10 +244,10 @@ export default function StaffLogin() {
           </>}
 
           {phase === 'enroll' && <form className="auth-form staff-auth-form staff-mfa-form" onSubmit={handleCodeSubmit}>
-            <p className="staff-mfa-instructions">Scan this QR code in your authenticator app. Enter the six-digit code it generates to finish setup.</p>
+            <p className="staff-mfa-instructions"><strong>Step 2: create your rotating staff PIN.</strong> Scan this QR code with Google Authenticator or another authenticator app, then enter the six-digit code it generates.</p>
             {enrollment?.qrCode && <img className="staff-mfa-qr" src={enrollment.qrCode} alt="Authenticator setup QR code" />}
             {enrollment?.manualEntryKey && <details className="staff-mfa-manual"><summary>Can’t scan the QR code?</summary><code>{enrollment.manualEntryKey}</code></details>}
-            <label htmlFor="staff-mfa-enroll-code">Authenticator code</label><input id="staff-mfa-enroll-code" className="staff-mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+            <label htmlFor="staff-mfa-enroll-code">Six-digit staff PIN</label><input id="staff-mfa-enroll-code" className="staff-mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
             {error && <p className="auth-error staff-auth-error" role="alert">{error}</p>}
             <button className="btn-primary auth-submit staff-auth-submit" type="submit" disabled={busy || code.length !== 6}>{busy ? 'Verifying code…' : 'Enable authenticator'}</button>
           </form>}
